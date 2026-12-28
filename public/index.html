@@ -37,6 +37,7 @@
       pointer-events: none; transition: opacity .7s ease, visibility .7s;
       background: radial-gradient(ellipse at center, color-mix(in srgb, var(--ground) 96%, transparent) 0%, color-mix(in srgb, var(--ground) 83%, transparent) 17%, color-mix(in srgb, var(--ground) 27%, transparent) 39%, transparent 64%);
     }
+    .tagline, .gesture { text-shadow: 0 0 5px var(--ground), 0 0 10px var(--ground), 0 0 16px var(--ground); }
     .welcome.is-away { opacity: 0; visibility: hidden; }
     .welcome-inner { text-align: center; padding: 20px; transform: translateY(-6px); }
     .mark { font-size: 22px; letter-spacing: 5px; color: var(--accent); margin-bottom: 28px; }
@@ -155,6 +156,7 @@
      After changing any file in public/, run: node check.mjs --stamp -->
 <script src="./field.js"></script>
 <script src="./surfaces/grass.js"></script>
+<script src="./surfaces/snow.js"></script>
 <script src="./app.js"></script>
 </body>
 </html>
