@@ -137,6 +137,7 @@
       <button id="fullscreen-button" class="action" hidden>Enter fullscreen</button>
       <button id="motion-button" class="action" hidden>Enable the effect</button>
       <button id="update-button" class="action" hidden>New version ready. Reload</button>
+      <button id="tidy-button" class="action" hidden></button>
       <button id="back-button" class="action">Back to the grass</button>
       <p id="offline-status" class="status" role="status">Preparing offline mode...</p>
       <p id="status-detail">The app saves its files on this device for later.</p>
@@ -145,7 +146,7 @@
         <div id="install-instructions"></div>
       </section>
       <button id="help-button" class="mini-link">Installation help</button>
-      <p class="fine">One finger or a mouse. Arrow keys also work when the field is focused. No accounts, ads, or analytics in this app. App files are cached locally; your hosting provider may keep ordinary access logs.<br><br><span id="version"></span></p>
+      <p class="fine">One finger or a mouse. Arrow keys also work when the field is focused. No accounts, ads, or analytics in this app. App files and your flowers stay on this device; your hosting provider may keep ordinary access logs.<br><br><span id="version"></span></p>
     </div>
   </dialog>
   <p id="toast" role="status" hidden></p>
@@ -155,6 +156,7 @@
 <!-- No build tools, libraries, remote fonts or external requests.
      After changing any file in public/, run: node check.mjs --stamp -->
 <script src="./field.js"></script>
+<script src="./visitors/rabbit.js"></script>
 <script src="./surfaces/grass.js"></script>
 <script src="./surfaces/snow.js"></script>
 <script src="./surfaces/frost.js"></script>

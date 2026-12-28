@@ -10,7 +10,17 @@
      step(now, dt)        advance and repaint whatever changed
      busy()               false lets the loop stop, so a still field costs nothing
      clear()              put everything back to rest
-     state                names of per-cell arrays to carry through a resize (optional) */
+     state                names of per-cell arrays to carry through a resize (optional)
+
+   A surface can also have a Visitor (see visitors/), something that lives on it:
+
+     arrive(now)          start a visit
+     step(now, dt)        move, react to field.pointer, draw on field.airCtx
+     busy()               false once it has gone
+     clear()              gone at once
+
+   The field asks a visitor in now and then, only while nobody is busy touching
+   things, and sleeps in between. */
 (() => {
   'use strict';
   const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -71,6 +81,9 @@
       this.host = host;
       this.cells = []; this.rows = [];
       this.path = []; this.drawPoint = null; this.inputPoint = null; this.session = 0; this.tap = null;
+      // Where you are, for anything that might notice you.
+      this.pointer = { x: 0, y: 0, moved: -Infinity, pressed: -Infinity, here: false, trail: [] };
+      this.welcomeVisitors = () => true;
       this.raf = 0; this.inView = true; this.frameCount = 0; this.lastTime = 0; this.lastDrawMs = 0;
       this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
       this.layer = document.createElement('div');
@@ -80,26 +93,27 @@
       if (!this.ctx) throw new Error('A 2D canvas is unavailable in this browser.');
       this.air = this._canvas(); this.airCtx = this.air.getContext('2d');
       host.append(this.layer);
-      this.atlas = new Map(); this.masks = new Map();
+      this.atlas = new Map(); this.masks = new Map(); this.figures = new Map();
       this._adopt(surface, options);
       const on = (target, event, fn, more) => target.addEventListener(event, fn, { passive: true, ...more });
       on(host, 'pointerenter', e => this._enter(e));
       on(host, 'pointerdown', e => this._down(e));
       on(host, 'pointermove', e => this._move(e));
-      on(host, 'pointerleave', e => { if (e.pointerType === 'mouse' || !host.hasPointerCapture?.(e.pointerId)) this._endInput(); });
+      on(host, 'pointerleave', e => { if (e.pointerType === 'mouse' || !host.hasPointerCapture?.(e.pointerId)) { this.pointer.here = false; this._endInput(); } });
       on(host, 'pointerup', () => { if (this.tap) this.press(this.tap, performance.now()); this.tap = null; });
-      on(host, 'pointercancel', () => { this.tap = null; });
-      on(host, 'pointerup', e => { if (e.pointerType !== 'mouse') this._endInput(); });
+      on(host, 'pointercancel', () => { this.tap = null; this.pointer.here = false; });
+      on(host, 'pointerup', e => { if (e.pointerType !== 'mouse') { this.pointer.here = false; this._endInput(); } });
       on(host, 'pointercancel', () => this._endInput());
       on(host, 'lostpointercapture', () => this._endInput());
-      on(window, 'blur', () => this._endInput());
+      on(window, 'blur', () => { this.pointer.here = false; this._endInput(); });
       on(document, 'visibilitychange', () => {
         this._endInput();
         if (document.hidden) this._sleep(); else this._wake();
+        this._invite();
       });
       on(window, 'scroll', () => this._endInput(), { capture: true });
       on(window, 'resize', () => this.resize());
-      on(this.reduced, 'change', () => { this._clearMotion(); this._wake(); });
+      on(this.reduced, 'change', () => { this._clearMotion(); this._wake(); this._invite(true); });
       new ResizeObserver(() => this.resize()).observe(host);
       if ('IntersectionObserver' in window) {
         new IntersectionObserver(entries => {
@@ -123,6 +137,8 @@
       this.canvas.style.opacity = String(this.settings.opacity);
       this.host.style.touchAction = this.settings.touchMode === 'drag' ? 'pinch-zoom' : 'auto';
       this.material = new surface.Material(this);
+      this.visitor = surface.Visitor ? new surface.Visitor(this) : null; this.visits = 0;
+      this._invite(true);
     }
     // Swap in another surface on the same canvas.
     use(surface, options = {}) {
@@ -135,11 +151,12 @@
       Object.assign(this.settings, options);
       if (!this.motionAllowed()) this._clearMotion();
       this._wake();
+      if ('respectReducedMotion' in options) this._invite(true);
     }
     getStats() {
       return {
         surface: this.surface.id, cells: this.cells.length, columns: this.columns, rows: this.rows.length,
-        width: this.width, height: this.height, dpr: this.dpr, busy: this.material.busy(), running: !!this.raf,
+        width: this.width, height: this.height, dpr: this.dpr, busy: this.material.busy(), visitor: !!this.visitor?.busy(), running: !!this.raf,
         reducedMotion: !this.motionAllowed(), renderMs: this.lastDrawMs, frames: this.frameCount
       };
     }
@@ -152,11 +169,12 @@
     }
     _eligible(e) { return this.motionAllowed() && e.isPrimary !== false; }
     _enter(e) {
-      if (this._eligible(e) && e.pointerType === 'mouse') this.point(this._coords(e), performance.now(), 'user', true);
+      if (this._eligible(e) && e.pointerType === 'mouse') { this._notice(this._coords(e), performance.now()); this.point(this._coords(e), performance.now(), 'user', true); }
     }
     _down(e) {
       if (!this._eligible(e)) { this._endInput(); return; }
       const at = this._coords(e), now = performance.now();
+      this._notice(at, now); this.pointer.pressed = now;
       this.point(at, now, 'user', true);
       if (this.settings.pressOn === 'tap') this.tap = { ...at, now }; else this.press(at, now);
       // Capture only a touch. Mouse hover needs no capture.
@@ -178,13 +196,28 @@
       for (let i = 0; i < events.length; i++) {
         this.point(this._coords(events[i]), now - (events.length - i - 1) * 0.1, 'user');
       }
+      this._notice(this._coords(e), now);
     }
     _endInput() { this.inputPoint = null; this.session++; }
+    _notice(at, now) {
+      const p = this.pointer, far = Math.hypot(at.x - p.x, at.y - p.y);
+      if (far < 0.5 && p.here) return;
+      if (!p.here) p.trail = [];
+      p.trail.push({ t: now, far: p.here ? far : 0 });
+      p.x = at.x; p.y = at.y; p.moved = now; p.here = true; this.visits = 0;
+    }
+    // Pixels per second over the last moment. A single sample is too jittery to
+    // tell petting from pouncing.
+    pointerSpeed(now) {
+      const p = this.pointer; p.trail = p.trail.filter(s => now - s.t < 160);
+      return p.trail.reduce((sum, s) => sum + s.far, 0) / 0.16;
+    }
     press(at, now) {
       if (!this.material.press || !this.motionAllowed()) return;
       this.material.press(at, now); this._wake();
     }
     point(pos, t, source, start = false) {
+      if (source === 'keyboard') this._notice(pos, t);
       const last = this.inputPoint;
       if (start || !last || last.source !== source) {
         this.session++; this.inputPoint = { ...pos, t, source, session: this.session };
@@ -242,7 +275,7 @@
         ? { columns: this.columns, rows: this.rows.length, stepX: this.stepX, stepY: this.stepY, arrays: this.material.state.map(k => this.material[k]) } : null;
       this.width = w; this.height = h; this.dpr = d;
       this._sleep(); this.path = []; this.drawPoint = null; this._endInput();
-      this.atlas.clear(); this.masks.clear(); this.cells = []; this.rows = [];
+      this.atlas.clear(); this.masks.clear(); this.figures.clear(); this.cells = []; this.rows = [];
       for (const canvas of [this.canvas, this.air]) {
         canvas.width = Math.max(1, Math.ceil(w * d)); canvas.height = Math.max(1, Math.ceil(h * d));
       }
@@ -334,9 +367,9 @@
       const s = this.settings;
       const cv = document.createElement('canvas'); cv.width = this.spriteW; cv.height = this.spriteH;
       const c = cv.getContext('2d');
-      if (kind === 'text') {
-        const size = cv.height * s.glyphScale;
-        c.font = `${s.fontWeight} ${size}px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      if (kind === 'text' || kind === 'bloom') {
+        const size = cv.height * (kind === 'bloom' ? 1.45 : s.glyphScale);
+        c.font = `${kind === 'bloom' ? 800 : s.fontWeight} ${size}px ${MONO}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic';
         c.fillStyle = '#fff'; c.fillText(glyph, cv.width / 2, cv.height / 2 + size * 0.32);
         this.masks.set(key, cv); return cv;
       }
@@ -401,16 +434,63 @@
     }
     paint(cell, look) { this.ctx.drawImage(look, cell.px, cell.py, cell.pw, cell.ph); }
 
+    // A small ASCII drawing for the air layer. rows are [text, colors], one color
+    // code per character. Lowercase codes also get a solid backing, so the
+    // drawing reads as a body in front of a busy field.
+    figure(name, rows, palette, size, backing) {
+      if (this.figures.has(name)) return this.figures.get(name);
+      const d = this.dpr, probe = this.airCtx, font = `800 ${size * d}px ${MONO}`;
+      probe.save(); probe.font = font; const wide = probe.measureText('0').width; probe.restore();
+      const high = size * d * 0.9, across = Math.max(...rows.map(([text]) => text.length));
+      const cv = document.createElement('canvas'); cv.width = Math.ceil(wide * (across + 1)); cv.height = Math.ceil(high * rows.length + high * 0.15);
+      const c = cv.getContext('2d'); c.font = font; c.textBaseline = 'alphabetic'; c.textAlign = 'center';
+      if (backing) {
+        c.fillStyle = backing;
+        rows.forEach(([, codes], r) => {
+          for (const run of codes.matchAll(/[a-z]+/g)) {
+            c.beginPath();
+            c.roundRect(wide * (run.index + 0.62), r * high + high * 0.04, wide * (run[0].length - 0.24), high * 1.06, wide * 0.42);
+            c.fill();
+          }
+        });
+      }
+      rows.forEach(([text, codes], r) => [...text].forEach((glyph, k) => {
+        if (glyph === ' ') return;
+        c.fillStyle = palette[codes[k]]; c.fillText(glyph, wide * (k + 1), r * high + high * 0.8);
+      }));
+      const made = { canvas: cv, width: cv.width / d, height: cv.height / d };
+      this.figures.set(name, made); return made;
+    }
+
+    // ---- visitors ----
+    _invite(soon = false) {
+      clearTimeout(this.inviting);
+      if (!this.visitor || document.hidden || !this.motionAllowed() || this.visitor.busy()) return;
+      const [least, most] = soon ? this.settings.firstVisitMs : this.settings.visitGapMs;
+      // Someone who left the app open gets fewer and fewer visits.
+      const wait = (least + Math.random() * (most - least)) * (soon ? 1 : 1 + Math.min(4, this.visits));
+      this.inviting = setTimeout(() => this._welcome(), wait);
+    }
+    _welcome() {
+      if (!this.visitor || document.hidden || !this.motionAllowed() || this.visitor.busy()) return;
+      const now = performance.now();
+      if (now - this.pointer.moved < 2500 || !this.inView || !this.welcomeVisitors()) {
+        this.inviting = setTimeout(() => this._welcome(), 3000); return;
+      }
+      this.visits++; this.visitor.arrive(now); this._wake();
+    }
+
     // ---- loop ----
     _wake() {
       if (this.raf || !this.width || !this.height || document.hidden || !this.inView || !this.motionAllowed()) return;
-      if (this.path.length || this.material.busy()) this.raf = requestAnimationFrame(t => this._tick(t));
+      if (this.path.length || this.material.busy() || this.visitor?.busy()) this.raf = requestAnimationFrame(t => this._tick(t));
     }
     _sleep() { cancelAnimationFrame(this.raf); this.raf = 0; this.lastTime = 0; }
     _clearMotion() {
       this._sleep(); this.path = []; this.drawPoint = null; this._endInput();
       this.airCtx.clearRect(0, 0, this.air.width, this.air.height);
       if (this.material.laid) this.material.clear();
+      this.visitor?.clear();
     }
     _tick(now) {
       this.raf = 0;
@@ -418,6 +498,10 @@
       const start = performance.now(), dt = Math.min(64, this.lastTime ? now - this.lastTime : 16.67);
       this.lastTime = now;
       this._advancePath(now);
+      if (this.visitor?.busy()) {
+        this.visitor.step(now, dt);
+        if (!this.visitor.busy()) this._invite();
+      }
       this.material.step(now, dt);
       this.frameCount++; this.lastDrawMs = performance.now() - start;
       this._wake();
@@ -426,4 +510,5 @@
   window.TouchField = TouchField;
   window.TouchKit = { clamp, smooth, hash, noise, random, mix, tint, ramp, heading };
   window.TouchSurfaces = Object.create(null);
+  window.TouchVisitors = Object.create(null);
 })();

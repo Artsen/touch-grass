@@ -10,7 +10,7 @@
    `node check.mjs --stamp`. The check that runs before each deploy fails if
    that was forgotten. The number before the + is the release people see. */
 'use strict';
-const VERSION = '1.1.0+0d06926a';
+const VERSION = '1.2.0+6a6cd722';
 const BASE = self.registration.scope;
 const PREFIX = 'touch-grass:' + BASE + ':';
 const CACHE_NAME = PREFIX + VERSION;
@@ -23,6 +23,7 @@ const INDEX_URL = new URL('index.html', BASE).href;
 const FILES = [
   APP_SHELL,
   new URL('field.js', BASE).href,
+  new URL('visitors/rabbit.js', BASE).href,
   new URL('surfaces/grass.js', BASE).href,
   new URL('surfaces/snow.js', BASE).href,
   new URL('surfaces/frost.js', BASE).href,

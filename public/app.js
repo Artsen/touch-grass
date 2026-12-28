@@ -74,6 +74,8 @@
     $('gesture-hint').textContent = coarse.matches ? words().drag : words().hover;
     const effectOff = !!field && !field.motionAllowed();
     $('motion-notice').hidden = !effectOff;
+    $('tidy-button').textContent = field?.material.tidyLabel || '';
+    $('tidy-button').hidden = !field?.material.tidyLabel;
     $('motion-button').hidden = !reduced.matches;
     $('motion-button').textContent = effectOff ? 'Enable the effect' : 'Respect reduced motion';
   }
@@ -120,6 +122,7 @@
   try {
     surface = wanted();
     field = window.touchField = new window.TouchField(host, surface, { radius: brushRadius() });
+    field.welcomeVisitors = () => !menu.open;
   } catch (error) {
     $('fatal-error').hidden = false;
     $('fatal-error').textContent = 'The app could not start in this browser. Try reloading in a current browser with JavaScript and canvas enabled.';
@@ -167,6 +170,7 @@
     const r = menu.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) menu.close();
   });
+  $('tidy-button').addEventListener('click', () => { menu.close(); toast(field.material.tidy()); });
   $('help-button').addEventListener('click', installHelp);
   $('fullscreen-button').addEventListener('click', async () => {
     try {

@@ -4,7 +4,7 @@
 
 | Surface | What touching it does | How it recovers |
 | --- | --- | --- |
-| Grass | Bends the way you drag | Stands back up in about a second |
+| Grass | Bends the way you drag | Stands back up in about a second, sometimes with a wildflower |
 | Snow | Leaves tracks that pack down and bank up | Flakes fill it in, about 40 seconds |
 | Frost | Wipes the window clear, with a night scene outside | Ferns creep back from the edges |
 | Water | Taps splash, drags leave a wake | Ripples bounce off the edges and settle |
@@ -53,12 +53,30 @@ An optional Fullscreen button is shown where the browser exposes that API.
 - Tracks, wipes, ripples and cracks survive a resize or a rotated phone.
 - No score, account, sound or required task.
 
+## The meadow and the rabbit
+
+- Grass you have bent occasionally comes back as a wildflower. Flowers are saved
+  in this browser, so the meadow is still there next time. **Mow the lawn** in the
+  menu clears it.
+- Now and then a rabbit visits. It moves the real grass, so the rustle comes first
+  and then the ears. It looks around, and may eat a flower.
+- It notices the pointer. Fast movement nearby makes it bolt. Hold still and it
+  comes closer, and slow strokes count as petting.
+- The first visit comes 14 to 22 seconds in, then every 30 to 90 seconds, less
+  often if nobody is playing. Visits only start after a pause in touching, never
+  with the menu open and never with reduced motion. The app sleeps in between.
+
+To see it right away while working on it, run
+`touchField.visitor.arrive(performance.now()); touchField._wake()` in the console.
+
 ## How it is put together
 
 No build step and no libraries. `index.html` loads these in order:
 
 - `field.js`: the grid, glyph sprites, pointer input and animation loop. It does
   not know what it is drawing.
+- `visitors/*.js`: animals that live on a surface. The comment at the top of
+  `field.js` lists what one has to provide.
 - `surfaces/*.js`: one file per surface, with its settings, colors, words and
   behavior. The settings sit at the top under an EDIT heading.
 - `app.js`: the menu, surface picker, install help and offline status.
