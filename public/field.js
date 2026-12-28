@@ -19,6 +19,7 @@
   const DEFAULTS = {
     cellWidth: 10, cellHeight: 13, rowOffset: 0.5, glyphFill: 0.94, glyphScale: 1.1, jitter: 0, fontWeight: 500,
     background: '#0b150b', opacity: 1, radius: 125, followMs: 25, seed: 42,
+    pressOn: 'down', // or 'tap', for surfaces where a drag must not count as a press
     touchMode: 'drag', respectReducedMotion: true, maxDpr: 2, maxCells: 60000
   };
 
@@ -67,7 +68,7 @@
     constructor(host, surface, options = {}) {
       this.host = host;
       this.cells = []; this.rows = [];
-      this.path = []; this.drawPoint = null; this.inputPoint = null; this.session = 0;
+      this.path = []; this.drawPoint = null; this.inputPoint = null; this.session = 0; this.tap = null;
       this.raf = 0; this.inView = true; this.frameCount = 0; this.lastTime = 0; this.lastDrawMs = 0;
       this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
       this.layer = document.createElement('div');
@@ -84,6 +85,8 @@
       on(host, 'pointerdown', e => this._down(e));
       on(host, 'pointermove', e => this._move(e));
       on(host, 'pointerleave', e => { if (e.pointerType === 'mouse' || !host.hasPointerCapture?.(e.pointerId)) this._endInput(); });
+      on(host, 'pointerup', () => { if (this.tap) this.press(this.tap, performance.now()); this.tap = null; });
+      on(host, 'pointercancel', () => { this.tap = null; });
       on(host, 'pointerup', e => { if (e.pointerType !== 'mouse') this._endInput(); });
       on(host, 'pointercancel', () => this._endInput());
       on(host, 'lostpointercapture', () => this._endInput());
@@ -153,7 +156,7 @@
       if (!this._eligible(e)) { this._endInput(); return; }
       const at = this._coords(e), now = performance.now();
       this.point(at, now, 'user', true);
-      this.press(at, now);
+      if (this.settings.pressOn === 'tap') this.tap = { ...at, now }; else this.press(at, now);
       // Capture only a touch. Mouse hover needs no capture.
       if (e.pointerType !== 'mouse' && this.settings.touchMode === 'drag') {
         try { this.host.setPointerCapture(e.pointerId); } catch { /* The pointer may already be gone. */ }
@@ -166,6 +169,10 @@
       const samples = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
       const events = samples.length ? samples : [e];
       const now = performance.now();
+      if (this.tap) {
+        const at = this._coords(e);
+        if (Math.hypot(at.x - this.tap.x, at.y - this.tap.y) > 9) this.tap = null;
+      }
       for (let i = 0; i < events.length; i++) {
         this.point(this._coords(events[i]), now - (events.length - i - 1) * 0.1, 'user');
       }
