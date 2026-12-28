@@ -1,0 +1,15 @@
+import {readFileSync} from 'node:fs';
+import {Script} from 'node:vm';
+import assert from 'node:assert/strict';
+const read = file => readFileSync(new URL('./public/'+file,import.meta.url),'utf8');
+const manifest = JSON.parse(read('manifest.webmanifest'));
+for(const key of ['id','start_url','scope']) assert.equal(manifest[key],'./');
+const sw = read('sw.js');
+new Script(sw);
+const scripts = [...read('index.html').matchAll(/<script>([\s\S]*?)<\/script>/g)];
+assert(scripts.length);
+for(const [,code] of scripts) new Script(code);
+for(const {src} of manifest.icons) assert(sw.includes(src.slice(2)));
+for(const [,file] of sw.matchAll(/new URL\('([^']+)', BASE\)/g)) assert(read(file==='./'?'index.html':file).length);
+assert.match(read('_headers'),/\/sw\.js\s+Cache-Control: .*no-cache/);
+console.log('Scripts, manifest, offline assets and service worker headers passed.');
