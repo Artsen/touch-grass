@@ -4,11 +4,12 @@
 
 ## Deployment
 
-Connect this repository to the existing Cloudflare Worker `grass` under Settings → Build. Select production branch `main`, root directory `/`, build command `node check.mjs`, and deploy command `npx wrangler@4 deploy`. Disable non-production builds. After connecting, pushes to main publish only public/. Keep the domain and manifest identity stable for installed copies.
+Pushes to `main` run `node check.mjs` in Cloudflare Workers Builds. If checks pass, `npx wrangler@4 deploy` publishes `public/` to the existing `grass` Worker. Keep the domain and manifest identity stable for installed copies.
 
 Increment VERSION in public/sw.js whenever changing cached assets. Test on localhost with `python3 -m http.server 8000 --directory public`. Wait for offline readiness, reload offline, then return online. Run `node check.mjs` before pushing.
 
 To undo a release revert the change and assign a fresh cache version. Cloudflare's Deployments view can roll back the Worker in an emergency.
+
 ## Installing
 
 **iPhone / iPad:** Open in Safari, open the Share menu, choose Add to Home Screen,
