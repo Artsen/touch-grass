@@ -18,7 +18,9 @@
   <style>
     :root {
       color-scheme: dark;
-      --ground: #0b150b; --ink: #e0eacf; --quiet: #a6b697; --accent: #c2dc83;
+      /* Grass, until app.js applies the chosen surface's theme. */
+      --ground: #0b150b; --ink: #e0eacf; --quiet: #a6b697; --accent: #c2dc83; --line: #b4d482;
+      --panel: #101c10; --raised: #1b2a17; --hover: #263a20; --soft: var(--soft); --dim: #93a488; --on-accent: #17200f;
       font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
       -webkit-tap-highlight-color: transparent;
     }
@@ -28,104 +30,111 @@
     button { font: inherit; cursor: pointer; color: inherit; touch-action: manipulation; }
     button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
     [hidden] { display: none !important; }
-    #grass { position: fixed; inset: 0; isolation: isolate; outline: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    #grass:focus-visible { box-shadow: inset 0 0 0 2px #c2dc8366; }
+    #field { position: fixed; inset: 0; isolation: isolate; outline: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    #field:focus-visible { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 40%, transparent); }
     .welcome {
       position: fixed; inset: 0; display: grid; place-items: center; z-index: 1;
       pointer-events: none; transition: opacity .7s ease, visibility .7s;
-      background: radial-gradient(ellipse at center, #0b150bf5 0%, #0b150bd4 17%, #0b150b45 39%, transparent 64%);
+      background: radial-gradient(ellipse at center, color-mix(in srgb, var(--ground) 96%, transparent) 0%, color-mix(in srgb, var(--ground) 83%, transparent) 17%, color-mix(in srgb, var(--ground) 27%, transparent) 39%, transparent 64%);
     }
     .welcome.is-away { opacity: 0; visibility: hidden; }
     .welcome-inner { text-align: center; padding: 20px; transform: translateY(-6px); }
-    .grass-mark { font-size: 22px; letter-spacing: 5px; color: var(--accent); margin-bottom: 28px; }
+    .mark { font-size: 22px; letter-spacing: 5px; color: var(--accent); margin-bottom: 28px; }
     h1 { font-size: clamp(44px, 7vw, 86px); font-weight: 500; line-height: .98; letter-spacing: -.085em; margin: 0; }
     .tagline { font-size: clamp(13px, 2.5vw, 16px); color: var(--quiet); margin: 18px 0 0; letter-spacing: -.03em; }
-    .gesture { font-size: 10px; color: #c3d7a3; margin: 38px 0 0; letter-spacing: .10em; text-transform: uppercase; }
+    .gesture { font-size: 12px; color: var(--soft); margin: 38px 0 0; letter-spacing: .10em; text-transform: uppercase; }
     #menu-button {
       position: fixed; z-index: 4; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
       width: 46px; height: 46px; display: grid; place-items: center; padding: 0;
-      border: 1px solid #b4d48245; background: #0b150bf0; color: #ceddb9; border-radius: 50%;
+      border: 1px solid color-mix(in srgb, var(--line) 27%, transparent); background: color-mix(in srgb, var(--ground) 94%, transparent); color: var(--ink); border-radius: 50%;
       box-shadow: 0 3px 18px #0003; transition: opacity .2s; opacity: .8;
     }
     #menu-button:hover, #menu-button:focus-visible { opacity: 1; }
     #menu-button svg { width: 20px; height: 20px; fill: currentColor; }
+    #menu-button.has-update::after { content: ''; position: absolute; top: 1px; right: 1px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); }
     #motion-notice {
       position: fixed; z-index: 5; left: 50%; top: max(18px, env(safe-area-inset-top)); transform: translateX(-50%);
-      width: min(480px, calc(100% - 32px)); padding: 13px 15px; border: 1px solid #c2dc8340;
-      border-radius: 12px; background: #101d10fa; display: flex; align-items: center; gap: 12px;
-      font-size: 11px; line-height: 1.6; box-shadow: 0 8px 32px #0005;
+      width: min(480px, calc(100% - 32px)); padding: 13px 15px; border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+      border-radius: 12px; background: var(--panel); display: flex; align-items: center; gap: 12px;
+      font-size: 12px; line-height: 1.6; box-shadow: 0 8px 32px #0005;
     }
     #motion-notice p { margin: 0; }
-    #motion-notice button { padding: 8px 10px; font-size: 10px; white-space: nowrap; border: 1px solid #c2dc8360; background: #223319; border-radius: 7px; }
+    #motion-notice button { padding: 8px 10px; font-size: 12px; white-space: nowrap; border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent); background: var(--raised); border-radius: 7px; }
     dialog {
       width: min(400px, calc(100vw - 32px)); max-height: calc(100dvh - 40px);
-      border: 1px solid #b4d48238; border-radius: 19px; padding: 0; color: var(--ink);
-      background: #101c10; box-shadow: 0 24px 100px #0008; overflow: auto; overscroll-behavior: contain;
-      scrollbar-width: thin; scrollbar-color: #4f6240 transparent;
+      border: 1px solid color-mix(in srgb, var(--line) 22%, transparent); border-radius: 19px; padding: 0; color: var(--ink);
+      background: var(--panel); box-shadow: 0 24px 100px #0008; overflow: auto; overscroll-behavior: contain;
+      scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--line) 40%, transparent) transparent;
     }
-    dialog::backdrop { background: #040a0499; backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
+    dialog::backdrop { background: color-mix(in srgb, #000 55%, transparent); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); }
     .sheet { padding: 28px; }
     .sheet-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
-    .eyebrow { color: #abc68a; font-size: 10px; letter-spacing: 1px; margin: 0 0 12px; }
+    .eyebrow { color: var(--quiet); font-size: 12px; letter-spacing: 1px; margin: 0 0 12px; }
     h2 { margin: 0; font-size: 26px; font-weight: 500; letter-spacing: -1.5px; }
-    .close { width: 36px; height: 36px; border: 1px solid #b4d48225; border-radius: 50%; background: #1a2817; padding: 0; font-size: 24px; font-weight: 300; flex: 0 0 auto; }
-    .blurb { color: #b4c3a7; font-size: 12px; line-height: 1.8; margin: 17px 0 21px; }
-    .action { display: block; width: 100%; padding: 13px 14px; text-align: center; font-size: 12px; min-height: 45px; margin-top: 8px; border: 1px solid #b4d48230; border-radius: 9px; background: #1b2a17; }
-    .action:hover { background: #263a20; }
-    .action.primary { background: #c2dc83; color: #17200f; border-color: #c2dc83; }
-    .action.primary:hover { background: #d0e8a0; }
+    .close { width: 36px; height: 36px; border: 1px solid color-mix(in srgb, var(--line) 15%, transparent); border-radius: 50%; background: var(--raised); padding: 0; font-size: 24px; font-weight: 300; flex: 0 0 auto; }
+    .blurb { color: var(--soft); font-size: 12px; line-height: 1.8; margin: 17px 0 21px; }
+    .action { display: block; width: 100%; padding: 13px 14px; text-align: center; font-size: 12px; min-height: 45px; margin-top: 8px; border: 1px solid color-mix(in srgb, var(--line) 19%, transparent); border-radius: 9px; background: var(--raised); }
+    .action:hover { background: var(--hover); }
+    .action.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+    .action.primary:hover { background: color-mix(in srgb, var(--accent) 80%, #fff); }
     .action:disabled { opacity: .65; cursor: default; }
-    .status { display: flex; align-items: baseline; gap: 9px; margin: 22px 0 0; font-size: 11px; line-height: 1.6; color: #b6c4a9; }
-    .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #889576; flex: 0 0 auto; }
-    .status.ready::before { background: #c2dc83; }
-    #status-detail, #installed-note { font-size: 10px; line-height: 1.75; color: #93a488; margin: 7px 0 0; }
-    .install-help { margin-top: 18px; border-top: 1px solid #b4d48222; padding-top: 16px; font-size: 11px; color: #b4c3a7; line-height: 1.8; }
-    .install-help h3 { font-size: 12px; font-weight: 500; color: #d9e6c4; margin: 0 0 8px; }
+    .surfaces { display: grid; grid-template-columns: repeat(auto-fit, minmax(54px, 1fr)); gap: 7px; margin: 0 0 14px; padding: 0; border: 0; }
+    .surfaces button { padding: 10px 2px 9px; min-height: 62px; border: 1px solid color-mix(in srgb, var(--line) 19%, transparent); border-radius: 9px; background: var(--raised); color: var(--soft); font-size: 12px; line-height: 1.5; }
+    .surfaces button:hover { background: var(--hover); }
+    .surfaces button[aria-pressed=true] { border-color: var(--accent); color: var(--ink); }
+    .surfaces i { display: block; font-style: normal; font-size: 14px; white-space: pre; color: var(--accent); }
+    .status { display: flex; align-items: baseline; gap: 9px; margin: 22px 0 0; font-size: 12px; line-height: 1.6; color: var(--soft); }
+    .status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); flex: 0 0 auto; }
+    .status.ready::before { background: var(--accent); }
+    #status-detail, #installed-note { font-size: 12px; line-height: 1.75; color: var(--dim); margin: 7px 0 0; }
+    .install-help { margin-top: 18px; border-top: 1px solid color-mix(in srgb, var(--line) 13%, transparent); padding-top: 16px; font-size: 12px; color: var(--soft); line-height: 1.8; }
+    .install-help h3 { font-size: 12px; font-weight: 500; color: var(--ink); margin: 0 0 8px; }
     .install-help p { margin: 6px 0; }
-    .install-help strong { color: #d7e4c3; font-weight: 500; }
-    .mini-link { border: 0; background: transparent; text-decoration: underline; text-underline-offset: 4px; color: #bdccac; padding: 7px 0; font-size: 10px; }
-    .fine { margin: 21px 0 0; border-top: 1px solid #b4d48222; padding-top: 16px; font-size: 10px; line-height: 1.8; color: #879b7c; }
+    .install-help strong { color: var(--ink); font-weight: 500; }
+    .mini-link { border: 0; background: transparent; text-decoration: underline; text-underline-offset: 4px; color: var(--soft); padding: 7px 0; font-size: 12px; }
+    .fine { margin: 21px 0 0; border-top: 1px solid color-mix(in srgb, var(--line) 13%, transparent); padding-top: 16px; font-size: 12px; line-height: 1.8; color: var(--dim); }
     #toast {
       position: fixed; z-index: 6; bottom: max(82px, calc(env(safe-area-inset-bottom) + 68px)); left: 50%; transform: translateX(-50%);
-      width: max-content; max-width: calc(100% - 40px); background: #13210ffa; border: 1px solid #c2dc8355;
-      color: #d9e6c6; border-radius: 10px; padding: 11px 15px; font-size: 11px; line-height: 1.5; text-align: center;
+      width: max-content; max-width: calc(100% - 40px); background: var(--panel); border: 1px solid color-mix(in srgb, var(--accent) 33%, transparent);
+      color: var(--ink); border-radius: 10px; padding: 11px 15px; font-size: 12px; line-height: 1.5; text-align: center;
       pointer-events: none; box-shadow: 0 8px 28px #0004;
     }
-    .error { position: fixed; z-index: 8; inset: 20% 18px auto; max-width: 460px; margin: auto; padding: 25px; background: #142010; border-radius: 14px; font-size: 14px; line-height: 1.8; text-align: center; }
+    .error { position: fixed; z-index: 8; inset: 20% 18px auto; max-width: 460px; margin: auto; padding: 25px; background: var(--panel); border-radius: 14px; font-size: 14px; line-height: 1.8; text-align: center; }
     .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
-    @media (max-width: 480px) { .sheet { padding: 24px; } .welcome { background: radial-gradient(ellipse at center, #0b150bf5 0%, #0b150bd4 20%, #0b150b50 42%, transparent 74%); } }
+    @media (max-width: 480px) { .sheet { padding: 24px; } .welcome { background: radial-gradient(ellipse at center, color-mix(in srgb, var(--ground) 96%, transparent) 0%, color-mix(in srgb, var(--ground) 83%, transparent) 20%, color-mix(in srgb, var(--ground) 31%, transparent) 42%, transparent 74%); } }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
   </style>
 </head>
 <body>
-  <main id="grass" tabindex="0" aria-label="Interactive ASCII grass" aria-describedby="field-help"></main>
-  <p id="field-help" class="sr-only">Move your mouse or drag one finger to bend the grass. Stop moving and it grows back. With the grass focused, arrow keys brush through it. This is a visual toy with no score or required task.</p>
+  <main id="field" tabindex="0" aria-label="Interactive ASCII grass" aria-describedby="field-help"></main>
+  <p id="field-help" class="sr-only"></p>
   <div id="welcome" class="welcome" aria-hidden="true">
     <div class="welcome-inner">
-      <div class="grass-mark">/\ | /\</div>
-      <h1>touch grass.</h1>
-      <p class="tagline">stay inside.</p>
-      <p class="gesture" id="gesture-hint">move your mouse. let it grow.</p>
+      <div class="mark" data-word="mark">/\ | /\</div>
+      <h1 data-word="title">touch grass.</h1>
+      <p class="tagline" data-word="tagline">stay inside.</p>
+      <p class="gesture" id="gesture-hint"></p>
     </div>
   </div>
   <button id="menu-button" aria-label="Open app menu and installation help" aria-haspopup="dialog" aria-controls="app-menu" title="App menu">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>
   </button>
   <div id="motion-notice" hidden>
-    <p>Reduced motion is on. The grass stays still unless you enable the effect.</p>
+    <p>Reduced motion is on. Nothing moves unless you enable the effect.</p>
     <button id="enable-motion">Enable effect</button>
   </div>
   <dialog id="app-menu" aria-labelledby="menu-title">
     <div class="sheet">
       <div class="sheet-top">
-        <div><p class="eyebrow">/\ | /\ &nbsp; A VERY SMALL APP</p><h2 id="menu-title">Touch Grass</h2></div>
+        <div><p class="eyebrow"><span data-word="mark">/\ | /\</span> &nbsp; A VERY SMALL APP</p><h2 id="menu-title">Touch Grass</h2></div>
         <button id="close-menu" class="close" aria-label="Close app menu" autofocus>&times;</button>
       </div>
-      <p class="blurb">Someone told you to touch grass.<br>You have technically complied.</p>
+      <p class="blurb" id="blurb"></p>
+      <div id="surfaces" class="surfaces" role="group" aria-label="What to touch"></div>
       <button id="install-button" class="action primary">Add to your device</button>
       <p id="installed-note" hidden>Running as an installed app.</p>
       <button id="fullscreen-button" class="action" hidden>Enter fullscreen</button>
-      <button id="motion-button" class="action" hidden>Enable the grass effect</button>
+      <button id="motion-button" class="action" hidden>Enable the effect</button>
       <button id="update-button" class="action" hidden>New version ready. Reload</button>
       <button id="back-button" class="action">Back to the grass</button>
       <p id="offline-status" class="status" role="status">Preparing offline mode...</p>
@@ -135,850 +144,17 @@
         <div id="install-instructions"></div>
       </section>
       <button id="help-button" class="mini-link">Installation help</button>
-      <p class="fine">One finger or a mouse. Arrow keys also work when the grass is focused. No accounts, ads, or analytics in this app. App files are cached locally; your hosting provider may keep ordinary access logs.<br><br><span id="version"></span></p>
+      <p class="fine">One finger or a mouse. Arrow keys also work when the field is focused. No accounts, ads, or analytics in this app. App files are cached locally; your hosting provider may keep ordinary access logs.<br><br><span id="version"></span></p>
     </div>
   </dialog>
   <p id="toast" role="status" hidden></p>
   <p id="fatal-error" class="error" role="alert" hidden></p>
   <noscript><p class="error">This lawn needs JavaScript. Enable it in your browser, then reload.</p></noscript>
 
-<script>
-/* Touch Grass
-   No build tools, libraries, remote fonts, or external requests.
-   After changing any file in public/, run `node check.mjs --stamp`. */
-
-// ===== EDIT THE GRASS SETTINGS HERE =====
-const GRASS_SETTINGS = {
-    "cellWidth": 10,
-    "cellHeight": 13,
-    "rowOffset": 0.5,
-    "glyphFill": 0.94,
-    "density": 1,
-    "jitter": 0,
-    "fit": "box",
-    "fontWeight": 500,
-    "palette": [
-        "#8dba59",
-        "#bacd73",
-        "#628c42",
-        "#a0b96b"
-    ],
-    "flatPalette": [
-        "#476836",
-        "#59783b"
-    ],
-    "background": "#0b150b",
-    "transparent": false,
-    "opacity": 0.92,
-    "standing": [
-        "/\\",
-        "|",
-        "||",
-        "^",
-        "\\|/",
-        "/|",
-        "|\\"
-    ],
-    "horizontal": [
-        "===",
-        "---",
-        "___"
-    ],
-    "diagonalDown": [
-        "\\\\",
-        "\\\\\\",
-        "\\"
-    ],
-    "vertical": [
-        "|||",
-        "||",
-        "|"
-    ],
-    "diagonalUp": [
-        "///",
-        "//",
-        "/"
-    ],
-    "radius": 125,
-    "pressure": 1,
-    "edgeSoftness": 1.2,
-    "followMs": 25,
-    "pressMs": 35,
-    "holdMs": 220,
-    "recoverMs": 850,
-    "recoveryJitter": 0.4,
-    "transition": "pop",
-    "overlapMode": "release",
-    "blendColors": false,
-    "seed": 42,
-    "touchMode": "drag",
-    "respectReducedMotion": true,
-    "maxDpr": 2,
-    "maxCells": 60000
-};
-// The phone brush uses the shorter screen dimension so it stays finger-sized.
-// Set false to use GRASS_SETTINGS.radius on every device.
-const ADAPT_BRUSH_ON_TOUCH_SCREENS = true;
-
-/* ASCII Meadow 1.1.0 — standalone, dependency-free background engine.
-   Public API: new AsciiMeadow(element, settings), update(), getConfig(),
-   setDemo(), setPaused(), replant(), getStats(), destroy().
-   Fixed, staggered cells; directional glyph substitution; movement-only input.
-   Rendering: cached glyph sprites + a resting snapshot; redraw active cells only.
-   Canvas/Pointer Events references:
-   https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API/Tutorial/Optimizing_canvas
-   https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events
-*/
-(() => {
-  'use strict';
-  if (window.AsciiMeadow?.version === '1.1.0') return;
-  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-  const smooth = x => x * x * (3 - 2 * x);
-  const copy = value => JSON.parse(JSON.stringify(value));
-  const POOLS = ['standing', 'horizontal', 'diagonalDown', 'vertical', 'diagonalUp'];
-  const DEFAULTS = {
-    cellWidth: 12, cellHeight: 13, rowOffset: 0.5, glyphFill: 0.9,
-    density: 1, jitter: 0, fit: 'box', fontWeight: 500,
-    palette: ['#e9b86d', '#df8b9e', '#ad98d7', '#c7d68b'],
-    flatPalette: ['#598548', '#74974e'],
-    background: '#08120d', transparent: false, opacity: 0.92,
-    standing: ['@', '&', '%', '#', '*', '✿', '❀', '✳'],
-    horizontal: ['===', '---', '___', '─'],
-    diagonalDown: ['\\\\', '\\', '╲'],
-    vertical: ['|||', '||', '│'],
-    diagonalUp: ['///', '//', '╱'],
-    radius: 130, pressure: 1, edgeSoftness: 1.2, followMs: 25,
-    pressMs: 35, holdMs: 240, recoverMs: 900, recoveryJitter: 0.35,
-    transition: 'pop', blendColors: false, overlapMode: 'release', seed: 42,
-    touchMode: 'scroll', respectReducedMotion: true,
-    maxDpr: 2, maxCells: 60000
-  };
-  function hex(value, fallback) {
-    if (typeof value !== 'string') return fallback;
-    let s = value.trim();
-    if (/^#[\da-f]{3}$/i.test(s)) s = '#' + [...s.slice(1)].map(c => c + c).join('');
-    return /^#[\da-f]{6}$/i.test(s) ? s.toLowerCase() : fallback;
-  }
-  function clean(input) {
-    const s = { ...DEFAULTS };
-    if (!input || typeof input !== 'object') input = {};
-    const limits = {
-      cellWidth: [6, 60], cellHeight: [7, 60], rowOffset: [0, 1], glyphFill: [0.3, 1],
-      density: [0.1, 1], jitter: [0, 0.2], fontWeight: [300, 800], opacity: [0.05, 1],
-      radius: [12, 600], pressure: [0.1, 1], edgeSoftness: [0.25, 4], followMs: [0, 500],
-      pressMs: [0, 400], holdMs: [0, 5000], recoverMs: [40, 6000], recoveryJitter: [0, 0.85],
-      seed: [0, 2147483647], maxDpr: [1, 3], maxCells: [1000, 100000]
-    };
-    for (const [k, [lo, hi]] of Object.entries(limits)) {
-      const n = input[k];
-      if (typeof n === 'number' && Number.isFinite(n)) s[k] = clamp(n, lo, hi);
-    }
-    s.seed = Math.floor(s.seed); s.maxCells = Math.floor(s.maxCells);
-    for (const k of ['transparent', 'blendColors', 'respectReducedMotion']) {
-      if (typeof input[k] === 'boolean') s[k] = input[k];
-    }
-    s.background = hex(input.background, DEFAULTS.background);
-    for (const k of ['palette', 'flatPalette']) {
-      s[k] = Array.isArray(input[k])
-        ? input[k].slice(0, 12).map(c => hex(c, null)).filter(Boolean) : [...DEFAULTS[k]];
-      if (!s[k].length) s[k] = [...DEFAULTS[k]];
-    }
-    for (const k of POOLS) {
-      const raw = typeof input[k] === 'string' ? input[k].split(/\r?\n/) : input[k];
-      s[k] = Array.isArray(raw) ? raw.slice(0, 40).filter(v => typeof v === 'string').map(v =>
-        Array.from(v.replace(/[\u0000-\u001f\u007f]/g, '').trim()).slice(0, 16).join('')
-      ).filter(Boolean) : [...DEFAULTS[k]];
-      if (!s[k].length) s[k] = [...DEFAULTS[k]];
-    }
-    s.transition = input.transition === 'fade' ? 'fade' : 'pop';
-    s.overlapMode = input.overlapMode === 'refresh' ? 'refresh' : 'release';
-    s.fit = input.fit === 'natural' ? 'natural' : 'box';
-    s.touchMode = input.touchMode === 'drag' ? 'drag' : 'scroll';
-    return s;
-  }
-  // Coordinate hashing, not traversal-order random numbers: resizing does not
-  // recolor or reassign flowers already on screen. Separate salts avoid stripes.
-  function hash(row, col, seed, salt) {
-    let n = Math.imul(row + 4096, 374761393) ^ Math.imul(col + 4096, 668265263)
-      ^ Math.imul(seed + salt, 1442695041);
-    n = Math.imul(n ^ (n >>> 13), 1274126177);
-    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
-  }
-  function mix(a, b, n) {
-    if (n <= 0) return a;
-    if (n >= 1) return b;
-    const channels = [1, 3, 5].map(i => Math.round(
-      parseInt(a.slice(i, i + 2), 16) * (1 - n) + parseInt(b.slice(i, i + 2), 16) * n
-    ).toString(16).padStart(2, '0'));
-    return '#' + channels.join('');
-  }
-  class AsciiMeadow {
-    static version = '1.1.0';
-    static get defaults() { return copy(DEFAULTS); }
-    constructor(host, options = {}) {
-      if (!(host instanceof Element)) throw new TypeError('AsciiMeadow needs a real container element.');
-      if (host.__asciiMeadow && !host.__asciiMeadow.destroyed) {
-        host.__asciiMeadow.update(options); return host.__asciiMeadow;
-      }
-      this.host = host; this.settings = clean(options); host.__asciiMeadow = this;
-      this.oldStyles = {};
-      this.changedStyles = {};
-      this.cells = []; this.rows = []; this.active = new Set();
-      this.path = []; this.drawPoint = null; this.inputPoint = null; this.session = 0;
-      this.sweepSerial = 0;
-      this.raf = 0; this.destroyed = false; this.paused = false;
-      this.inView = true; this.demo = false; this.demoBounds = null; this.lastRealMove = -Infinity;
-      this.frameCount = 0; this.lastTime = 0; this.lastDrawMs = 0; this.brushedCells = 0;
-      this.reduced = matchMedia('(prefers-reduced-motion: reduce)');
-      this.layer = document.createElement('div');
-      this.layer.className = 'ascii-meadow-layer';
-      this.layer.setAttribute('aria-hidden', 'true');
-      Object.assign(this.layer.style, {
-        position: 'absolute', inset: '0', zIndex: '-1', overflow: 'hidden',
-        pointerEvents: 'none', borderRadius: 'inherit'
-      });
-      this.canvas = document.createElement('canvas');
-      Object.assign(this.canvas.style, { display: 'block', width: '100%', height: '100%', pointerEvents: 'none' });
-      this.layer.append(this.canvas); host.append(this.layer);
-      this.ctx = this.canvas.getContext('2d');
-      if (!this.ctx) { this.layer.remove(); delete host.__asciiMeadow; throw new Error('A 2D canvas is unavailable in this browser.'); }
-      this.base = document.createElement('canvas'); this.baseCtx = this.base.getContext('2d');
-      this.atlas = new Map(); this.masks = new Map(); this.cleanups = [];
-      if (getComputedStyle(host).position === 'static') this._style('position', 'relative');
-      if (getComputedStyle(host).isolation !== 'isolate') this._style('isolation', 'isolate');
-      this._listen(host, 'pointerenter', e => this._enter(e));
-      this._listen(host, 'pointerdown', e => this._down(e));
-      this._listen(host, 'pointermove', e => this._move(e));
-      this._listen(host, 'pointerleave', e => { if (e.pointerType === 'mouse' || !host.hasPointerCapture?.(e.pointerId)) this._endInput(); });
-      this._listen(host, 'pointerup', e => { if (e.pointerType !== 'mouse') this._endInput(); });
-      this._listen(host, 'pointercancel', () => this._endInput());
-      this._listen(host, 'lostpointercapture', () => this._endInput());
-      this._listen(window, 'blur', () => this._endInput());
-      this._listen(document, 'visibilitychange', () => {
-        this._endInput();
-        if (document.hidden) this._sleep(); else this._wake();
-      });
-      // Reset pointer coordinates when a section moves during scrolling.
-      this._listen(window, 'scroll', () => this._endInput(), { passive: true, capture: true });
-      this._listen(window, 'resize', () => this.resize());
-      this._listen(this.reduced, 'change', () => { this._clearMotion(); this._wake(); });
-      this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(host);
-      if ('IntersectionObserver' in window) {
-        this.io = new IntersectionObserver(entries => {
-          this.inView = entries[0].isIntersecting;
-          if (!this.inView) { this._endInput(); this._sleep(); } else this._wake();
-        });
-        this.io.observe(host);
-      }
-      this._appearance(); this.resize(true);
-      if (document.fonts?.ready) document.fonts.ready.then(() => { if (!this.destroyed) this.resize(true); });
-    }
-    _style(key, value) {
-      if (!(key in this.oldStyles)) this.oldStyles[key] = this.host.style[key];
-      this.host.style[key] = value; this.changedStyles[key] = this.host.style[key];
-    }
-    _listen(target, event, fn, options = { passive: true }) {
-      target.addEventListener(event, fn, options);
-      this.cleanups.push(() => target.removeEventListener(event, fn, options));
-    }
-    getConfig() { return copy(this.settings); }
-    getStats() {
-      return {
-        cells: this.cells.length, active: this.active.size, columns: this.columns, rows: this.rows.length,
-        width: this.width, height: this.height, cellWidth: this.stepX, cellHeight: this.stepY,
-        capped: this.capped, dpr: this.dpr, running: !!this.raf,
-        reducedMotion: this.settings.respectReducedMotion && this.reduced.matches,
-        renderMs: this.lastDrawMs, frames: this.frameCount, brushedCells: this.brushedCells
-      };
-    }
-    _appearance() {
-      const s = this.settings;
-      this.layer.style.background = s.transparent ? 'transparent' : s.background;
-      this.canvas.style.opacity = String(s.opacity);
-      this._style('touchAction', s.touchMode === 'drag' ? 'pinch-zoom' : 'auto');
-    }
-    update(patch = {}) {
-      if (this.destroyed) return;
-      const old = this.settings; this.settings = clean({ ...old, ...patch });
-      const renderKeys = ['cellWidth', 'cellHeight', 'rowOffset', 'glyphFill', 'density', 'jitter', 'fit',
-        'fontWeight', 'palette', 'flatPalette', 'seed', 'maxDpr', 'maxCells', ...POOLS];
-      const rebuild = renderKeys.some(k => JSON.stringify(old[k]) !== JSON.stringify(this.settings[k]));
-      this._appearance();
-      if (rebuild) this.resize(true);
-      else if (!this._motionAllowed() || old.overlapMode !== this.settings.overlapMode) this._clearMotion();
-      this._wake();
-    }
-    replant(seed = Math.floor(Math.random() * 2147483647)) { this.update({ seed }); }
-    setPaused(paused) { this.paused = !!paused; if (paused) this._clearMotion(); else this._wake(); }
-    setDemo(enabled, bounds = null) {
-      this.demo = !!enabled; this.demoBounds = bounds; this.demoOrigin = performance.now();
-      this.demoWasDrawing = false; this._endInput();
-      if (!enabled) this.path = this.path.filter(p => p.source !== 'demo');
-      this._wake();
-    }
-    _motionAllowed() {
-      return !this.paused && !(this.settings.respectReducedMotion && this.reduced.matches);
-    }
-    _eligible(e) {
-      return this._motionAllowed() && e.isPrimary !== false && !(e.target instanceof Element &&
-        e.target.closest('[data-meadow-ui], [data-meadow-ignore]'));
-    }
-    _coords(e) {
-      const r = this.layer.getBoundingClientRect();
-      return { x: (e.clientX - r.left) * (this.width / (r.width || 1)),
-        y: (e.clientY - r.top) * (this.height / (r.height || 1)) };
-    }
-    _enter(e) {
-      if (!this._eligible(e)) return;
-      if (e.pointerType === 'mouse') this._point(this._coords(e), performance.now(), 'user', true);
-    }
-    _down(e) {
-      if (!this._eligible(e)) { this._endInput(); return; }
-      this._point(this._coords(e), performance.now(), 'user', true);
-      // Capture only a blank-area touch, not a link/control. Mouse hover requires no capture.
-      if (e.pointerType !== 'mouse' && this.settings.touchMode === 'drag' &&
-          !(e.target instanceof Element && e.target.closest('a,button,input,select,textarea,[contenteditable]'))) {
-        try { this.host.setPointerCapture(e.pointerId); } catch { /* Pointer may already be canceled. */ }
-      }
-    }
-    _move(e) {
-      if (!this._eligible(e)) { this._endInput(); return; }
-      if (e.pointerType !== 'mouse' && !e.buttons && !e.pressure) return;
-      // Coalesced samples preserve curved strokes at high pointer speed.
-      const samples = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
-      const events = samples.length ? samples : [e];
-      const now = performance.now();
-      for (let i = 0; i < events.length; i++) {
-        this._point(this._coords(events[i]), now - (events.length - i - 1) * 0.1, 'user');
-      }
-    }
-    _endInput() { this.inputPoint = null; this.session++; }
-    _point(pos, t, source, start = false) {
-      if (source === 'user') this.lastRealMove = t;
-      const last = this.inputPoint;
-      if (start || !last || last.source !== source) {
-        this.session++; this.inputPoint = { ...pos, t, source, session: this.session };
-        this.path.push(this.inputPoint); this._wake(); return;
-      }
-      // Input noise filtering is in CSS pixels, NEVER a fraction of brush radius.
-      // Retaining the last accepted point also accumulates tiny input movements.
-      if (Math.hypot(pos.x - last.x, pos.y - last.y) < 0.2) return;
-      if (t - last.t > 80) {
-        // A pause is not a very slow stroke. Without this timestamped anchor,
-        // interpolation spends most of the delay in the idle gap, so a short
-        // movement after a pause appears immediately even with a long delay.
-        this.session++;
-        this.path.push({ ...last, t: t - 16.67, session: this.session });
-      }
-      this.inputPoint = { ...pos, t: Math.max(t, last.t + 0.001), source, session: this.session };
-      this.path.push(this.inputPoint);
-      // Hard bound for a suspended/busy tab. Normally the queue holds only a few samples.
-      if (this.path.length > 2048) { this.path.splice(0, this.path.length - 1024); this.drawPoint = null; }
-      this._wake();
-    }
-    resize(force = false) {
-      if (this.destroyed) return;
-      const w = this.layer.clientWidth, h = this.layer.clientHeight;
-      const s = this.settings;
-      const d = Math.max(0.25, Math.min(window.devicePixelRatio || 1, s.maxDpr,
-        8192 / Math.max(w, h, 1), Math.sqrt(12000000 / Math.max(1, w * h))));
-      if (!force && w === this.width && h === this.height && d === this.dpr) return;
-      this.width = w; this.height = h; this.dpr = d;
-      this._sleep(); this.active.clear(); this.path = []; this.drawPoint = null; this._endInput();
-      this.atlas.clear(); this.masks.clear(); this.cells = []; this.rows = [];
-      this.canvas.width = this.base.width = Math.max(1, Math.ceil(w * d));
-      this.canvas.height = this.base.height = Math.max(1, Math.ceil(h * d));
-      this.stepX = s.cellWidth; this.stepY = s.cellHeight;
-      let cols = Math.ceil(w / this.stepX) + 3, rows = Math.ceil(h / this.stepY) + 2;
-      this.capped = cols * rows > s.maxCells;
-      while (cols * rows > s.maxCells) {
-        const factor = Math.sqrt(cols * rows / s.maxCells) * 1.005;
-        this.stepX *= factor; this.stepY *= factor;
-        cols = Math.ceil(w / this.stepX) + 3; rows = Math.ceil(h / this.stepY) + 2;
-      }
-      this.columns = cols;
-      if (!w || !h) return;
-      this.spriteW = Math.max(2, Math.ceil(this.stepX * d));
-      this.spriteH = Math.max(2, Math.ceil(this.stepY * d));
-      for (let row = -1; row < rows - 1; row++) {
-        const rowData = { row, offset: ((row & 1) ? s.rowOffset : 0) * this.stepX, cells: [] };
-        for (let col = -1; col < cols - 1; col++) {
-          if (hash(row, col, s.seed, 31) >= s.density) { rowData.cells.push(null); continue; }
-          const x0 = Math.round((col * this.stepX + rowData.offset) * d);
-          const y0 = Math.round(row * this.stepY * d);
-          const pw = Math.round(((col + 1) * this.stepX + rowData.offset) * d) - x0;
-          const ph = Math.round((row + 1) * this.stepY * d) - y0;
-          const jx = Math.round((hash(row, col, s.seed, 79) * 2 - 1) * s.jitter * this.stepX * d);
-          const jy = Math.round((hash(row, col, s.seed, 113) * 2 - 1) * s.jitter * this.stepY * d);
-          const cell = {
-            row, col, x: (x0 + pw / 2 + jx) / d, y: (y0 + ph / 2 + jy) / d,
-            px: x0, py: y0, pw, ph, jx, jy,
-            flower: Math.floor(hash(row, col, s.seed, 7) * s.standing.length),
-            color: Math.floor(hash(row, col, s.seed, 17) * s.palette.length),
-            flatColor: Math.floor(hash(row, col, s.seed, 97) * s.flatPalette.length),
-            variation: hash(row, col, s.seed, 43), random: hash(row, col, s.seed, 61),
-            dir: 0, last: -Infinity, value: 0, strength: 0, signature: '',
-            contactSweep: -1, contactSession: -1, contactPeak: 0,
-            threshold: 0.24 + hash(row, col, s.seed, 89) * 0.14
-          };
-          this.cells.push(cell); rowData.cells.push(cell);
-          this._drawGlyph(this.baseCtx, cell, false, 0, 1);
-        }
-        this.rows.push(rowData);
-      }
-      this.ctx.drawImage(this.base, 0, 0); this._wake();
-    }
-    _mask(glyph, direction) {
-      const key = direction + ':' + glyph;
-      if (this.masks.has(key)) return this.masks.get(key);
-      const s = this.settings;
-      const cv = document.createElement('canvas'); cv.width = this.spriteW; cv.height = this.spriteH;
-      const c = cv.getContext('2d');
-      c.font = `${s.fontWeight} 64px ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace`;
-      c.textAlign = 'left'; c.textBaseline = 'alphabetic';
-      const m = c.measureText(glyph);
-      const left = m.actualBoundingBoxLeft || 0, right = m.actualBoundingBoxRight || m.width || 32;
-      const asc = m.actualBoundingBoxAscent || 45, desc = m.actualBoundingBoxDescent || 0;
-      const iw = Math.max(1, left + right), ih = Math.max(1, asc + desc);
-      const usable = s.glyphFill * (1 - s.jitter * 2);
-      const tw = cv.width * usable, th = cv.height * usable;
-      let sx = tw / iw, sy = th / ih;
-      if (direction === 'standing') {
-        if (s.fit === 'natural') sx = sy = Math.min(sx, sy);
-        // A single upright blade must stay a thin stroke, not become a solid tile.
-        if (/^[|¦│┃]+$/u.test(glyph)) sx = Math.min(sx, th / 55);
-      } else {
-        // Keep horizontal lines thin and vertical strokes narrow. A token such
-        // as ||| or /// is squeezed into ONE cell, never allowed to reflow it.
-        sy = Math.min(th / ih, th / 55);
-        if (direction === 'vertical') sx = Math.min(tw / iw, th / 55);
-        if (s.fit === 'natural') sx = Math.min(sx, th / 55);
-      }
-      c.fillStyle = '#fff';
-      c.setTransform(sx, 0, 0, sy, cv.width / 2 - (right - left) * sx / 2, cv.height / 2 + (asc - desc) * sy / 2);
-      c.fillText(glyph, 0, 0);
-      this.masks.set(key, cv); return cv;
-    }
-    _sprite(glyph, direction, color) {
-      const key = direction + '|' + glyph + '|' + color;
-      if (this.atlas.has(key)) return this.atlas.get(key);
-      // Bound cache memory even with long custom pools and a 12-color palette.
-      if (this.atlas.size > 7000) this.atlas.clear();
-      const cv = document.createElement('canvas'); cv.width = this.spriteW; cv.height = this.spriteH;
-      const c = cv.getContext('2d'); c.drawImage(this._mask(glyph, direction), 0, 0);
-      c.globalCompositeOperation = 'source-in'; c.fillStyle = color; c.fillRect(0, 0, cv.width, cv.height);
-      this.atlas.set(key, cv); return cv;
-    }
-    _drawGlyph(ctx, cell, flat, blend, alpha) {
-      if (alpha <= 0.005) return;
-      const s = this.settings;
-      const pool = flat ? POOLS[cell.dir + 1] : 'standing';
-      const glyph = flat ? s[pool][Math.floor(cell.random * s[pool].length)] : s.standing[cell.flower];
-      const color = flat ? mix(s.palette[cell.color], s.flatPalette[cell.flatColor], blend) : s.palette[cell.color];
-      const sprite = this._sprite(glyph, pool, color);
-      ctx.globalAlpha = alpha;
-      if (cell.jx || cell.jy) {
-        // Clip the shifted sprite to its own cell. Even a one-pixel antialiasing
-        // fringe must not accumulate on neighboring cells during crossfades.
-        const x = cell.px + cell.jx, y = cell.py + cell.jy;
-        const left = Math.max(cell.px, x), top = Math.max(cell.py, y);
-        const w = Math.min(cell.px + cell.pw, x + cell.pw) - left;
-        const h = Math.min(cell.py + cell.ph, y + cell.ph) - top;
-        ctx.drawImage(sprite, (left - x) / cell.pw * sprite.width,
-          (top - y) / cell.ph * sprite.height, w / cell.pw * sprite.width,
-          h / cell.ph * sprite.height, left, top, w, h);
-      } else ctx.drawImage(sprite, cell.px, cell.py, cell.pw, cell.ph);
-      ctx.globalAlpha = 1;
-    }
-    _restore(cell) {
-      const { px, py, pw, ph } = cell;
-      this.ctx.clearRect(px, py, pw, ph);
-      this.ctx.drawImage(this.base, px, py, pw, ph, px, py, pw, ph);
-      cell.signature = ''; cell.value = 0;
-    }
-    _envelope(cell, now) {
-      const s = this.settings;
-      const factor = 1 + (cell.variation * 2 - 1) * s.recoveryJitter;
-      const since = now - cell.last - s.holdMs * factor;
-      const t = clamp(since / (s.recoverMs * factor), 0, 1);
-      return cell.strength * (1 - smooth(t));
-    }
-    _sweep(a, b, now) {
-      const dx = b.x - a.x, dy = b.y - a.y, length2 = dx * dx + dy * dy;
-      // _point() filters input noise. Interpolation can legitimately make a
-      // much smaller step; dropping it loses slow strokes one frame at a time.
-      if (length2 <= 1e-12) return;
-      const sweep = ++this.sweepSerial;
-      const s = this.settings, radius = s.radius, r2 = radius * radius;
-      const dir = (Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 4;
-      const minY = Math.min(a.y, b.y) - radius, maxY = Math.max(a.y, b.y) + radius;
-      const minX = Math.min(a.x, b.x) - radius, maxX = Math.max(a.x, b.x) + radius;
-      const r0 = Math.max(0, Math.floor(minY / this.stepY)), r1 = Math.min(this.rows.length - 1, Math.floor(maxY / this.stepY) + 2);
-      for (let ri = r0; ri <= r1; ri++) {
-        const row = this.rows[ri];
-        const c0 = Math.max(0, Math.floor((minX - row.offset) / this.stepX));
-        const c1 = Math.min(row.cells.length - 1, Math.floor((maxX - row.offset) / this.stepX) + 2);
-        for (let ci = c0; ci <= c1; ci++) {
-          const cell = row.cells[ci]; if (!cell) continue;
-          const u = clamp(((cell.x - a.x) * dx + (cell.y - a.y) * dy) / length2, 0, 1);
-          const ex = cell.x - a.x - u * dx, ey = cell.y - a.y - u * dy;
-          const dist2 = ex * ex + ey * ey; if (dist2 >= r2) continue;
-          const radial = clamp((1 - Math.sqrt(dist2) / radius) / 0.82, 0, 1);
-          const strength = Math.pow(smooth(radial), s.edgeSoftness) * s.pressure;
-          if (strength < 0.012) continue;
-          const sameContact = cell.contactSweep === sweep - 1 && cell.contactSession === b.session;
-          if (!sameContact) cell.contactPeak = 0;
-          cell.contactSweep = sweep; cell.contactSession = b.session;
-          // In release mode, age each plant from its strongest push, not from
-          // every overlapping stamp. Otherwise a wide brush keeps rewriting
-          // the same timers until the cursor travels beyond its own footprint.
-          // A fresh pass (or a new stroke after a pause) can press it again.
-          const refresh = s.overlapMode === 'refresh' || !sameContact || strength > cell.contactPeak + 0.012;
-          if (refresh) {
-            const current = this._envelope(cell, now);
-            // Weak edges must not pin an old, fully flattened patch.
-            if (strength >= current * 0.72 || !this.active.has(cell)) {
-              cell.dir = dir; cell.strength = Math.max(strength, current * 0.9); cell.last = now;
-              this.active.add(cell); this.brushedCells++;
-            }
-            cell.contactPeak = Math.max(cell.contactPeak, strength);
-          }
-        }
-      }
-      this.lastBrush = now;
-    }
-    _advancePath(now) {
-      const cutoff = now - this.settings.followMs;
-      while (this.path.length && this.path[0].t <= cutoff) {
-        const next = this.path.shift();
-        if (this.drawPoint && this.drawPoint.session === next.session) {
-          // Use the stroke's actual playback time, not the time a busy browser
-          // happened to drain the queue. Backlogged points keep their ages.
-          this._sweep(this.drawPoint, next, next.t + this.settings.followMs);
-        }
-        this.drawPoint = next;
-      }
-      if (this.drawPoint && this.path.length && this.drawPoint.session === this.path[0].session) {
-        const next = this.path[0], prev = this.drawPoint;
-        const f = clamp((cutoff - prev.t) / Math.max(0.001, next.t - prev.t), 0, 1);
-        if (f > 0) {
-          const p = { ...prev, x: prev.x + (next.x - prev.x) * f, y: prev.y + (next.y - prev.y) * f, t: cutoff };
-          this._sweep(prev, p, now); this.drawPoint = p;
-        }
-      }
-    }
-    _demo(now) {
-      if (!this.demo || now - this.lastRealMove < 1600) { this.demoWasDrawing = false; return; }
-      const t = (now - this.demoOrigin) / 1000;
-      // A brief pause every nine seconds demonstrates stationary recovery.
-      if (t % 9 > 7.4) { this.demoWasDrawing = false; return; }
-      const b = this.demoBounds || { x: 0, y: 0, width: this.width, height: this.height };
-      const rx = Math.max(20, b.width * 0.35), ry = Math.max(20, b.height * 0.29);
-      this._point({ x: b.x + b.width / 2 + Math.sin(t * 0.88) * rx,
-        y: b.y + b.height / 2 + Math.sin(t * 1.36 + 0.7) * ry }, now, 'demo', !this.demoWasDrawing);
-      this.demoWasDrawing = true;
-    }
-    _wake() {
-      if (this.raf || this.destroyed || !this.width || !this.height || document.hidden || !this.inView || !this._motionAllowed()) return;
-      if (this.active.size || this.path.length || this.demo) this.raf = requestAnimationFrame(t => this._tick(t));
-    }
-    _sleep() { cancelAnimationFrame(this.raf); this.raf = 0; this.lastTime = 0; }
-    _clearMotion() {
-      this._sleep(); this.path = []; this.drawPoint = null; this._endInput();
-      for (const cell of this.active) this._restore(cell);
-      this.active.clear(); this.demoWasDrawing = false;
-    }
-    _tick(now) {
-      this.raf = 0;
-      if (this.destroyed || document.hidden || !this.inView || !this._motionAllowed()) return;
-      const start = performance.now(), dt = Math.min(64, this.lastTime ? now - this.lastTime : 16.67);
-      this.lastTime = now; this._demo(now); this._advancePath(now);
-      const s = this.settings;
-      for (const cell of this.active) {
-        const target = this._envelope(cell, now);
-        if (target < 0.003 && now > cell.last + 10) { this._restore(cell); this.active.delete(cell); continue; }
-        cell.value = target > cell.value && s.pressMs > 0
-          ? cell.value + (target - cell.value) * (1 - Math.exp(-dt / s.pressMs)) : target;
-        const flat = cell.value > cell.threshold;
-        const blend = s.blendColors ? Math.round(clamp(cell.value * 1.35, 0, 1) * 12) / 12 : 1;
-        const alpha = s.transition === 'fade' ? Math.round(smooth(clamp(cell.value * 1.5, 0, 1)) * 20) / 20 : (flat ? 1 : 0);
-        const signature = cell.dir + ':' + blend + ':' + alpha;
-        if (signature === cell.signature) continue;
-        cell.signature = signature;
-        this.ctx.clearRect(cell.px, cell.py, cell.pw, cell.ph);
-        if (alpha < 1) this._drawGlyph(this.ctx, cell, false, 0, 1 - alpha);
-        if (alpha > 0) this._drawGlyph(this.ctx, cell, true, blend, alpha);
-      }
-      this.frameCount++; this.lastDrawMs = performance.now() - start;
-      this._wake();
-    }
-    destroy() {
-      if (this.destroyed) return;
-      this.destroyed = true; this._sleep(); this.ro.disconnect(); this.io?.disconnect();
-      this.cleanups.forEach(fn => fn()); this.layer.remove();
-      for (const [k, old] of Object.entries(this.oldStyles)) {
-        if (this.host.style[k] === this.changedStyles[k]) this.host.style[k] = old;
-      }
-      if (this.host.__asciiMeadow === this) delete this.host.__asciiMeadow;
-      this.active.clear(); this.atlas.clear(); this.masks.clear(); this.cells = []; this.rows = []; this.path = [];
-      this.canvas.width = this.canvas.height = this.base.width = this.base.height = 1;
-    }
-  }
-  window.AsciiMeadow = AsciiMeadow;
-})();
-</script>
-<script>
-(() => {
-  'use strict';
-  const $ = id => document.getElementById(id);
-  const host = $('grass'), menu = $('app-menu');
-  const coarse = matchMedia('(pointer: coarse)');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const standalone = matchMedia('(display-mode: standalone)');
-  const minimal = matchMedia('(display-mode: minimal-ui)');
-  const appBase = new URL('./', document.baseURI);
-  const expectedWorkerURL = new URL('sw.js', appBase).href;
-  let meadow, toastTimer, deferredInstall = null, registration = null;
-  let refreshing = false, offlineCheck = 0, resizeFrame = 0, installedThisVisit = false;
-  let keyboardPoint = null, lastKeyboard = 0;
-  let offlineState = { ready: false, failed: false, unsupported: false, insecure: false };
-  const inApp = () => standalone.matches || minimal.matches || navigator.standalone === true;
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  const isAndroid = /Android/i.test(navigator.userAgent);
-
-  function toast(text) {
-    clearTimeout(toastTimer); $('toast').textContent = text; $('toast').hidden = false;
-    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3400);
-  }
-  function dismissWelcome() { $('welcome').classList.add('is-away'); }
-  function syncDisplay() {
-    $('install-button').hidden = inApp() || installedThisVisit;
-    $('installed-note').hidden = !(inApp() || installedThisVisit);
-    $('install-button').textContent = deferredInstall ? 'Install Touch Grass' : 'Add to your device';
-    $('fullscreen-button').hidden = !(document.fullscreenEnabled && document.documentElement.requestFullscreen);
-    $('fullscreen-button').textContent = document.fullscreenElement ? 'Exit fullscreen' : 'Enter fullscreen';
-    $('gesture-hint').textContent = coarse.matches ? 'drag a finger. let it grow.' : 'move your mouse. let it grow.';
-    const effectOff = !!meadow && reduced.matches && meadow.getConfig().respectReducedMotion;
-    $('motion-notice').hidden = !effectOff;
-    $('motion-button').hidden = !reduced.matches;
-    $('motion-button').textContent = effectOff ? 'Enable the grass effect' : 'Respect reduced motion';
-  }
-  function syncOffline() {
-    const s = offlineState, offline = !navigator.onLine;
-    $('offline-status').classList.toggle('ready', s.ready);
-    if (s.insecure) {
-      $('offline-status').textContent = 'HTTPS is needed to install.';
-      $('status-detail').textContent = 'Open the uploaded app at an https:// address. A local file is only a visual preview.';
-    } else if (s.unsupported) {
-      $('offline-status').textContent = 'Offline mode is unavailable here.';
-      $('status-detail').textContent = 'The grass still works while this page is open. Try a current browser in a normal, non-private window.';
-    } else if (s.failed) {
-      $('offline-status').textContent = 'Offline setup did not finish.';
-      $('status-detail').textContent = 'Reconnect and reload. On a new upload, check that sw.js, the manifest, and every icon were uploaded and are publicly accessible.';
-    } else if (s.ready) {
-      $('offline-status').textContent = offline ? 'Offline. The grass is still here.' : 'Ready to use offline.';
-      $('status-detail').textContent = 'This browser has saved the app files. Clearing site data or browser storage eviction removes that offline copy.';
-    } else {
-      $('offline-status').textContent = 'Preparing offline mode...';
-      $('status-detail').textContent = 'Keep this page open until the app files have been saved.';
-    }
-  }
-  function installHelp() {
-    $('install-help').hidden = false;
-    if (!window.isSecureContext || !/^https?:$/.test(location.protocol)) {
-      $('install-instructions').innerHTML = '<p>Upload the whole folder, then open it over <strong>HTTPS</strong>. Installation does not work from a downloaded HTML file.</p>';
-    } else if (isIOS) {
-      $('install-instructions').innerHTML = '<p>Open this page in <strong>Safari</strong>. Open the <strong>Share</strong> menu, choose <strong>Add to Home Screen</strong>, enable <strong>Open as Web App</strong> if offered, then tap <strong>Add</strong>.</p><p>If the option is missing, check <strong>Edit Actions</strong> at the bottom of the Share menu. After adding it, open the new grass icon while online once to let that app finish saving its offline copy.</p>';
-    } else if (isAndroid) {
-      $('install-instructions').innerHTML = '<p>Open this page in <strong>Chrome</strong>. Use the browser menu and look for <strong>Install app</strong> or <strong>Add to Home screen</strong>. The wording can vary.</p><p>If this link opened inside another app, open it in your normal browser first. You can keep using the grass without installing.</p>';
-    } else {
-      $('install-instructions').innerHTML = '<p>In <strong>Chrome or Edge</strong>, look for the install icon in the address bar or the browser\'s app-install menu. In supported <strong>Safari on Mac</strong>, use <strong>File &gt; Add to Dock</strong>.</p><p>The app cannot force an install prompt. A missing button can mean it is already installed, the browser is not offering installation, or setup is still finishing. You can still use it as a website.</p>';
-    }
-    $('install-help').scrollIntoView({ block: 'nearest', behavior: 'instant' });
-  }
-  function brushRadius() {
-    return ADAPT_BRUSH_ON_TOUCH_SCREENS && coarse.matches
-      ? Math.max(60, Math.min(105, Math.min(host.clientWidth, host.clientHeight) * 0.22))
-      : GRASS_SETTINGS.radius;
-  }
-  try {
-    meadow = new window.AsciiMeadow(host, { ...GRASS_SETTINGS, radius: brushRadius() });
-  } catch (error) {
-    $('fatal-error').hidden = false;
-    $('fatal-error').textContent = 'The grass could not start in this browser. Try reloading in a current browser with JavaScript and canvas enabled.';
-    console.error('Touch Grass:', error);
-  }
-
-  // Fade the opening title only after real movement, not simply mouse entry.
-  // The engine remains the movement-only, primary-pointer v1.1 implementation.
-  let hintPoint = null;
-  host.addEventListener('pointerenter', e => { hintPoint = { x: e.clientX, y: e.clientY }; }, { passive: true });
-  host.addEventListener('pointerdown', e => { hintPoint = { x: e.clientX, y: e.clientY }; }, { passive: true });
-  host.addEventListener('pointermove', e => {
-    if (e.isPrimary === false || !meadow || meadow.getStats().reducedMotion) return;
-    if (e.pointerType !== 'mouse' && !e.buttons && !e.pressure) return;
-    if (hintPoint && Math.hypot(e.clientX - hintPoint.x, e.clientY - hintPoint.y) >= 2) dismissWelcome();
-    if (!hintPoint) hintPoint = { x: e.clientX, y: e.clientY };
-  }, { passive: true });
-  host.addEventListener('pointerleave', () => { hintPoint = null; }, { passive: true });
-
-  // Optional keyboard input; does not introduce a separate animation loop.
-  host.addEventListener('keydown', e => {
-    const directions = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
-    const vector = directions[e.key];
-    if (!vector || e.altKey || e.metaKey || e.ctrlKey || !meadow || menu.open) return;
-    e.preventDefault();
-    if (meadow.getStats().reducedMotion) { toast('Enable the effect in the app menu to brush the grass.'); return; }
-    const now = performance.now();
-    if (!keyboardPoint) keyboardPoint = { x: host.clientWidth / 2, y: host.clientHeight / 2 };
-    if (now - lastKeyboard > 250) meadow._point(keyboardPoint, now - 16.67, 'keyboard', true);
-    const step = e.shiftKey ? 50 : 18;
-    keyboardPoint = { x: Math.max(0, Math.min(host.clientWidth, keyboardPoint.x + vector[0] * step)),
-      y: Math.max(0, Math.min(host.clientHeight, keyboardPoint.y + vector[1] * step)) };
-    meadow._point(keyboardPoint, now, 'keyboard'); lastKeyboard = now; dismissWelcome();
-  });
-
-  $('menu-button').addEventListener('click', () => { menu.showModal(); syncDisplay(); syncOffline(); checkOffline(); });
-  $('close-menu').addEventListener('click', () => menu.close());
-  $('back-button').addEventListener('click', () => { menu.close(); host.focus({ preventScroll: true }); });
-  menu.addEventListener('click', e => {
-    if (e.target !== menu) return;
-    const r = menu.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) menu.close();
-  });
-  $('help-button').addEventListener('click', installHelp);
-  $('fullscreen-button').addEventListener('click', async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await document.documentElement.requestFullscreen();
-      menu.close();
-    } catch { toast('Fullscreen is not available in this browser window.'); }
-    syncDisplay();
-  });
-  document.addEventListener('fullscreenchange', syncDisplay);
-  function enableMotion() {
-    meadow?.update({ respectReducedMotion: false }); syncDisplay();
-    toast('Grass effect enabled for this visit.');
-  }
-  $('enable-motion').addEventListener('click', enableMotion);
-  $('motion-button').addEventListener('click', () => {
-    if (!meadow) return;
-    const off = meadow.getConfig().respectReducedMotion;
-    meadow.update({ respectReducedMotion: !off }); syncDisplay();
-    toast(off ? 'Grass effect enabled for this visit.' : 'Reduced-motion preference restored.');
-  });
-  window.addEventListener('resize', () => {
-    cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(() => { meadow?.update({ radius: brushRadius() }); keyboardPoint = null; });
-  });
-  coarse.addEventListener('change', () => { meadow?.update({ radius: brushRadius() }); syncDisplay(); });
-  reduced.addEventListener('change', syncDisplay);
-  standalone.addEventListener('change', syncDisplay);
-  minimal.addEventListener('change', syncDisplay);
-
-  // Native prompts are offered only when the browser supplies a real event.
-  window.addEventListener('beforeinstallprompt', e => {
-    e.preventDefault(); deferredInstall = e; syncDisplay();
-  });
-  window.addEventListener('appinstalled', () => {
-    installedThisVisit = true; deferredInstall = null; $('install-button').hidden = true;
-    $('installed-note').hidden = false; $('installed-note').textContent = 'Installed. Open the grass icon from your device.';
-    toast('Grass acquired.');
-  });
-  $('install-button').addEventListener('click', async () => {
-    if (!deferredInstall) { installHelp(); return; }
-    const prompt = deferredInstall; deferredInstall = null;
-    try {
-      await prompt.prompt();
-      const result = await prompt.userChoice;
-      if (result.outcome === 'accepted') { menu.close(); toast('Follow the browser prompt to finish installing.'); }
-      else installHelp();
-    } catch { installHelp(); }
-    syncDisplay();
-  });
-
-  // Offline status comes from THIS app's worker, not another site's root worker.
-  async function checkOffline() {
-    const worker = registration?.active;
-    if (!worker || worker.scriptURL !== expectedWorkerURL) return;
-    const serial = ++offlineCheck;
-    try {
-      const status = await new Promise((resolve, reject) => {
-        const channel = new MessageChannel();
-        const timer = setTimeout(() => { channel.port1.close(); reject(new Error('Status timeout')); }, 5000);
-        channel.port1.onmessage = e => { clearTimeout(timer); channel.port1.close(); resolve(e.data); };
-        worker.postMessage({ type: 'CACHE_STATUS' }, [channel.port2]);
-      });
-      if (serial !== offlineCheck) return;
-      offlineState.ready = status?.complete === true;
-      // One source for the release number: the worker that is serving the app.
-      $('version').textContent = status?.version ? 'v' + status.version.split('+')[0] : '';
-      offlineState.failed = !offlineState.ready;
-      syncOffline();
-    } catch {
-      if (serial !== offlineCheck) return;
-      offlineState.ready = false; offlineState.failed = true; syncOffline();
-    }
-  }
-  function showUpdate() {
-    // On a first visit the new worker also passes through "waiting", with nothing
-    // active before it. That is an install, not an update.
-    if (!registration?.waiting || !registration.active) return;
-    $('update-button').hidden = false;
-    toast('Fresh grass available. Open the menu to update.');
-  }
-  $('update-button').addEventListener('click', () => {
-    if (!registration?.waiting) return;
-    refreshing = true; $('update-button').disabled = true; $('update-button').textContent = 'Updating...';
-    registration.waiting.postMessage({ type: 'SKIP_WAITING' });
-  });
-  async function setupOffline() {
-    if (!/^https?:$/.test(location.protocol) || !window.isSecureContext) {
-      offlineState.insecure = true; syncOffline(); return;
-    }
-    if (!('serviceWorker' in navigator)) {
-      offlineState.unsupported = true; syncOffline(); return;
-    }
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (refreshing) { location.reload(); return; }
-      checkOffline();
-    });
-    try {
-      registration = await navigator.serviceWorker.register(expectedWorkerURL, {
-        scope: appBase.href, updateViaCache: 'none'
-      });
-      const watch = worker => {
-        if (!worker) return;
-        const inspect = () => {
-          if (worker.state === 'installed') {
-            if (registration.waiting) showUpdate();
-          } else if (worker.state === 'activated') checkOffline();
-          else if (worker.state === 'redundant' && !registration.active) {
-            offlineState.failed = true; syncOffline();
-          }
-        };
-        worker.addEventListener('statechange', inspect); inspect();
-      };
-      registration.addEventListener('updatefound', () => watch(registration.installing));
-      watch(registration.installing); showUpdate();
-      await checkOffline();
-      // No polling loop. A later visit or foregrounding the app checks again.
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) { checkOffline(); if (navigator.onLine) registration.update().catch(() => {}); }
-      });
-    } catch (error) {
-      offlineState.failed = true; syncOffline();
-      console.warn('Touch Grass offline setup:', error);
-    }
-  }
-  window.addEventListener('online', () => {
-    syncOffline();
-    if (registration) { checkOffline(); registration.update().catch(() => {}); }
-  });
-  window.addEventListener('offline', syncOffline);
-  window.addEventListener('pageshow', () => { syncDisplay(); checkOffline(); });
-  syncDisplay(); syncOffline(); setupOffline();
-})();
-</script>
+<!-- No build tools, libraries, remote fonts or external requests.
+     After changing any file in public/, run: node check.mjs --stamp -->
+<script src="./field.js"></script>
+<script src="./surfaces/grass.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>
