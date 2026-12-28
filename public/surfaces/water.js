@@ -32,7 +32,7 @@
       }
       this._show();
     }
-    carried() { this.moving = true; }
+    carried() { this.moving = this.height.some(h => h !== 0); }
     _show() {
       const { height, calm, shown, looks } = this, { cells, columns: cols } = this.field, top = TONES.length - 1;
       for (let i = 0; i < cells.length; i++) {
@@ -78,7 +78,7 @@
     step(now, dt) {
       this.owed = Math.min(0.064, this.owed + dt / 1000);
       let energy = 1;
-      while (this.owed >= 1 / 120) { energy = this._advance(1 / 120); this.owed -= 1 / 120; }
+      while (this.owed >= 1 / 60) { energy = this._advance(1 / 60); this.owed -= 1 / 60; }
       if (energy < 0.01) { this.height.fill(0); this.speed.fill(0); this.moving = false; }
       this._show();
     }

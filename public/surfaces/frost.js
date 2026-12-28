@@ -1,7 +1,7 @@
 // A frosted window. Wipe it to see the night outside; the ferns creep back.
 (() => {
   'use strict';
-  const { clamp, smooth, hash, noise, random, mix, heading } = window.TouchKit;
+  const { clamp, smooth, hash, noise, random, tint, heading } = window.TouchKit;
 
   // ===== EDIT THE FROST HERE =====
   const settings = {
@@ -41,7 +41,7 @@
       this.shown[i] = key;
       const { glyph, color } = frosted ? this.crystal[i] : this.outside[i];
       const haze = frosted ? 0.45 * (1 - step / (STEPS - 1)) : 0.6 * step / (STEPS - 1);
-      this.field.paint(cell, this.field.look(glyph, mix(color, frosted ? '#1b3047' : '#2c4560', haze)));
+      this.field.paint(cell, this.field.look(glyph, tint(color, frosted ? '#1b3047' : '#2c4560', haze)));
     }
     press(at, now) { this.sweep(at, { x: at.x + 0.1, y: at.y, session: this.field.session }, now); }
     sweep(a, b, now) {
@@ -106,12 +106,12 @@
       const out = f.cells.map(({ row, col, x, y }) => {
         const thick = noise(x / 80, y / 70, s.seed) * 0.8 + hash(row, col, s.seed, 61) * 0.35;
         const at = clamp(Math.floor(thick * 8), 0, 7);
-        return { glyph: '.:::+x*%'[at], color: mix('#24425c', '#628aa8', thick), fern: false };
+        return { glyph: '.:::+x*%'[at], color: tint('#24425c', '#628aa8', thick), fern: false };
       });
       const mark = (x, y, angle, bright, tip) => {
         const cell = f.cellAt(x, y); if (!cell) return;
         const at = out[cell.i]; if (at.fern && at.bright >= bright) return;
-        out[cell.i] = { glyph: tip ? '*' : STROKE[heading(Math.cos(angle), Math.sin(angle))], color: mix('#5f8fb0', '#ffffff', bright), fern: true, bright };
+        out[cell.i] = { glyph: tip ? '*' : STROKE[heading(Math.cos(angle), Math.sin(angle))], color: tint('#5f8fb0', '#ffffff', bright), fern: true, bright };
       };
       // A stem with paired side branches that shorten toward the tip.
       const line = (x, y, angle, length, from, to) => {
@@ -170,7 +170,7 @@
           const off = x - p.x;
           if (Math.abs(off) > half) continue;
           if (half - Math.abs(off) < 9) return tier > 0.45 ? { glyph: off < 0 ? '/' : '\\', color: '#e6f1f8' } : { glyph: off < 0 ? '/' : '\\', color: '#58936d' };
-          return { glyph: pick('^A*^4^'), color: mix('#2b6147', '#4b8c66', r) };
+          return { glyph: pick('^A*^4^'), color: tint('#2b6147', '#4b8c66', r) };
         }
         for (const q of houses) {
           const base = ground(q.x) + 14, up = base - y, off = x - q.x, half = q.w / 2;
@@ -181,15 +181,15 @@
             return { glyph: pick('==-='), color: '#7d5a48' };
           }
           const lift = up - q.h;
-          if (lift >= 0 && lift < q.roof && Math.abs(off) < (half + 12) * (1 - lift / q.roof)) return { glyph: pick('*%#*'), color: mix('#cfe0ec', '#ffffff', r) };
+          if (lift >= 0 && lift < q.roof && Math.abs(off) < (half + 12) * (1 - lift / q.roof)) return { glyph: pick('*%#*'), color: tint('#cfe0ec', '#ffffff', r) };
           if (off > 24 && off < 40 && lift >= 0 && lift < q.roof + 8) return { glyph: '#', color: '#96604c' };
           const smoke = lift - q.roof - 8, sway = 32 + Math.sin(smoke / 19) * 9 + smoke * 0.12;
-          if (smoke > 0 && smoke < 110 && Math.abs(off - sway) < 5 + smoke * 0.05) return { glyph: pick("~'~\"."), color: mix('#a9b9c8', '#33485e', smoke / 110) };
+          if (smoke > 0 && smoke < 110 && Math.abs(off - sway) < 5 + smoke * 0.05) return { glyph: pick("~'~\"."), color: tint('#a9b9c8', '#33485e', smoke / 110) };
         }
-        if (y > ground(x)) return r > 0.8 ? { glyph: '*', color: '#dcebf5' } : { glyph: pick('.:.-.,'), color: mix('#7f9bb4', '#c5d8e6', noise(x / 60, y / 22, s.seed)) };
+        if (y > ground(x)) return r > 0.8 ? { glyph: '*', color: '#dcebf5' } : { glyph: pick('.:.-.,'), color: tint('#7f9bb4', '#c5d8e6', noise(x / 60, y / 22, s.seed)) };
         if (y > hill(x)) return y < hill(x) + 12 ? { glyph: '^', color: '#7f9cb6' } : { glyph: pick("^.^ ' "), color: '#38536d' };
         const off = Math.hypot(x - moon.x, y - moon.y);
-        if (off < moon.r) return { glyph: pick('@O0@o'), color: mix('#fff3c9', '#d9c78f', noise(x / 17, y / 15, 4)) };
+        if (off < moon.r) return { glyph: pick('@O0@o'), color: tint('#fff3c9', '#d9c78f', noise(x / 17, y / 15, 4)) };
         if (off < moon.r + 26) return { glyph: r < 0.3 ? '.' : ' ', color: '#8b8a72' };
         if (r < 0.05) return { glyph: pick(".*.+'."), color: hash(row, col, s.seed, 19) > 0.6 ? '#fff6dd' : '#a8c4dc' };
         return { glyph: ' ', color: '#0a1422' };

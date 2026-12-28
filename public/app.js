@@ -50,7 +50,7 @@
     }
     if (remember) {
       try { localStorage.setItem('touch-surface', surface.id); } catch { /* Private windows may refuse. */ }
-      history.replaceState(null, '', '#' + surface.id);
+      try { history.replaceState(null, '', '#' + surface.id); } catch { /* So may some embedded pages. */ }
     }
     dress(); syncDisplay();
   }

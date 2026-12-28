@@ -1,7 +1,7 @@
 // Ice takes scratches, cracks where you tap it, and gives way if you push it.
 (() => {
   'use strict';
-  const { clamp, hash, noise, mix, heading } = window.TouchKit;
+  const { clamp, hash, noise, tint, heading } = window.TouchKit;
 
   // ===== EDIT THE ICE HERE =====
   const settings = {
@@ -38,7 +38,7 @@
         const shine = clamp(band * 0.6 + cloud * 0.75 - 0.12, 0, 1);
         if (hash(row, col, s.seed, 61) > 0.993) return f.look(r > 0.5 ? 'O' : 'o', '#8fc6da');
         const glyph = shine > 0.62 ? '/=/-%/'[Math.floor(r * 6)] : shine > 0.36 ? "-/':-."[Math.floor(r * 6)] : shine > 0.16 ? " .' -."[Math.floor(r * 6)] : r > 0.8 ? '.' : ' ';
-        return f.look(glyph, mix('#2b5b70', '#8ecbdc', shine));
+        return f.look(glyph, tint('#2b5b70', '#8ecbdc', shine));
       });
       for (const cell of f.cells) this._show(cell, 0);
     }
@@ -57,13 +57,13 @@
         key = 'w' + lap; if (key !== this.shown[i]) look = f.look('~ -.'[lap], ['#2f8296', '#1b5a6b', '#24697b', '#1b5a6b'][lap]);
       } else if (open > 0.12) {
         const step = Math.ceil(open * 6);
-        key = 's' + step; if (key !== this.shown[i]) look = f.look('%:#*'[Math.floor(r * 4)], mix('#9fd6e6', '#ffffff', step / 3));
+        key = 's' + step; if (key !== this.shown[i]) look = f.look('%:#*'[Math.floor(r * 4)], tint('#9fd6e6', '#ffffff', step / 3));
       } else if (this.mark[i] > 0) {
         const fade = Math.ceil(this.mark[i] * FADES), crack = this.kind[i] === CRACK;
         key = this.kind[i] + ':' + this.way[i] + ':' + fade;
         if (key !== this.shown[i]) {
           const glyph = this.way[i] < 4 ? STROKE[this.way[i]] : '*x#%'[Math.floor(r * 4)];
-          look = f.look(glyph, mix('#3d7389', crack ? '#ffffff' : '#c5e6f0', fade / FADES));
+          look = f.look(glyph, tint('#3d7389', crack ? '#ffffff' : '#c5e6f0', fade / FADES));
         }
       } else if (this.shown[i] !== '') look = this.rest[i];
       if (key === this.shown[i]) return;

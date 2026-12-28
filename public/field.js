@@ -54,6 +54,8 @@
       parseInt(a.slice(i, i + 2), 16) * (1 - n) + parseInt(b.slice(i, i + 2), 16) * n
     ).toString(16).padStart(2, '0')).join('');
   }
+  // A blend in eighths. Each distinct color costs a sprite, so surfaces share them.
+  const tint = (a, b, n) => mix(a, b, Math.round(clamp(n, 0, 1) * 8) / 8);
   // count colors spread evenly along a list of stops.
   function ramp(stops, count) {
     return Array.from({ length: count }, (_, i) => {
@@ -385,12 +387,19 @@
       } else ctx.drawImage(sprite, cell.px, cell.py, cell.pw, cell.ph);
       ctx.globalAlpha = 1;
     }
-    // Replace one cell. A look is a text glyph and a color, or null for empty.
-    look(glyph, color) { return glyph === ' ' ? null : this.sprite(glyph, 'text', color); }
-    paint(cell, look) {
-      this.ctx.clearRect(cell.px, cell.py, cell.pw, cell.ph);
-      if (look) this.ctx.drawImage(look, cell.px, cell.py, cell.pw, cell.ph);
+    // A look is a glyph and color already on the background, so replacing a cell
+    // is one draw instead of a clear and a draw. Water repaints thousands a frame.
+    look(glyph, color) {
+      const key = 'look|' + glyph + '|' + color;
+      if (this.atlas.has(key)) return this.atlas.get(key);
+      if (this.atlas.size > 7000) this.atlas.clear();
+      const cv = document.createElement('canvas'); cv.width = this.spriteW; cv.height = this.spriteH;
+      const c = cv.getContext('2d', { alpha: false });
+      c.fillStyle = this.settings.background; c.fillRect(0, 0, cv.width, cv.height);
+      if (glyph !== ' ') c.drawImage(this.sprite(glyph, 'text', color), 0, 0);
+      this.atlas.set(key, cv); return cv;
     }
+    paint(cell, look) { this.ctx.drawImage(look, cell.px, cell.py, cell.pw, cell.ph); }
 
     // ---- loop ----
     _wake() {
@@ -415,6 +424,6 @@
     }
   }
   window.TouchField = TouchField;
-  window.TouchKit = { clamp, smooth, hash, noise, random, mix, ramp, heading };
+  window.TouchKit = { clamp, smooth, hash, noise, random, mix, tint, ramp, heading };
   window.TouchSurfaces = Object.create(null);
 })();

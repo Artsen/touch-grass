@@ -1,14 +1,24 @@
 # Touch Grass
 
-[Touch grass. Stay inside.](https://grass.h3x.xyz/) Drag across the ASCII lawn. Open the three-dot menu to check offline readiness or install the app.
+[Touch grass. Stay inside.](https://grass.h3x.xyz/) Drag across the ASCII lawn. Open the three-dot menu to touch something else, check offline readiness or install the app.
+
+| Surface | What touching it does | How it recovers |
+| --- | --- | --- |
+| Grass | Bends the way you drag | Stands back up in about a second |
+| Snow | Leaves tracks that pack down and bank up | Flakes fill it in, about 40 seconds |
+| Frost | Wipes the window clear, with a night scene outside | Ferns creep back from the edges |
+| Water | Taps splash, drags leave a wake | Ripples bounce off the edges and settle |
+| Ice | Drags scratch, a tap cracks, a second tap breaks through | Freezes over again |
+
+Grass is the default. The app remembers the last surface picked in the menu, and a link can name one: `https://grass.h3x.xyz/#snow`.
 
 ## Deployment
 
 Pushes to `main` run `node check.mjs` in Cloudflare Workers Builds. If checks pass, `npx wrangler@4 deploy` publishes `public/` to the existing `grass` Worker. Keep the domain and manifest identity stable for installed copies.
 
-Increment VERSION in public/sw.js whenever changing cached assets. Test on localhost with `python3 -m http.server 8000 --directory public`. Wait for offline readiness, reload offline, then return online. Run `node check.mjs` before pushing.
+After changing anything in `public/`, run `node check.mjs --stamp`. It updates the fingerprint at the end of `VERSION` in `public/sw.js`. The app answers from its offline cache first, so without a new fingerprint nobody who has visited before would get the change. The check fails if you forget. Change the number before the `+` when you want people to see a new release number. Test on localhost with `python3 -m http.server 8000 --directory public`. Wait for offline readiness, reload offline, then return online. Run `node check.mjs` before pushing.
 
-To undo a release revert the change and assign a fresh cache version. Cloudflare's Deployments view can roll back the Worker in an emergency.
+To undo a release, revert the change and stamp it again. Cloudflare's Deployments view can roll back the Worker in an emergency.
 
 ## Installing
 
@@ -32,34 +42,33 @@ An optional Fullscreen button is shown where the browser exposes that API.
 
 ## Interaction
 
-- Dense, staggered ASCII grass. No playground sliders or export panels.
-- Movement changes plants into directional strokes; stopping lets them grow back.
-- The v1.1 brush fix is preserved, including delayed tiny movements and wide brushes.
-- Mouse hover and one primary finger. Multi-finger raking is not in this version;
-  the field preserves the original engine's pinch-zoom behavior.
-- The phone brush adapts to the shorter viewport dimension.
-- Focus the field and use arrow keys to brush with a keyboard. Shift increases
-  the step. There is no score, account, or required task.
+- Mouse hover and one primary finger. Pinch-zoom still works.
+- Focus the field and use the arrow keys to brush. Shift increases the step.
+  Space or Enter taps, on every surface except grass.
+- The brush adapts to the shorter side of a phone's screen.
 - Reduced-motion preferences make the field static by default. The user can
-  explicitly enable the effect for the current visit in the app UI.
-- The animation loop stops after the field returns to rest; it is also suspended
-  when the document is hidden. There is no continuous auto-brush or sound.
+  enable the effect for the current visit.
+- The animation loop stops once a surface is back at rest, and while the page is
+  hidden. Snow falls only while there are tracks to fill.
+- Tracks, wipes, ripples and cracks survive a resize or a rotated phone.
+- No score, account, sound or required task.
 
-## Editing the grass
+## How it is put together
 
-Search `index.html` for:
+No build step and no libraries. `index.html` loads these in order:
 
-```js
-// ===== EDIT THE GRASS SETTINGS HERE =====
-const GRASS_SETTINGS = { /* ... */ };
-```
+- `field.js`: the grid, glyph sprites, pointer input and animation loop. It does
+  not know what it is drawing.
+- `surfaces/*.js`: one file per surface, with its settings, colors, words and
+  behavior. The settings sit at the top under an EDIT heading.
+- `app.js`: the menu, surface picker, install help and offline status.
 
-That object contains the fixed colors, character pools, density, brush radius,
-pressure, and timing. `ADAPT_BRUSH_ON_TOUCH_SCREENS` controls the phone-size brush.
-No end-user settings UI is included.
+To add a surface, copy the closest file in `surfaces/`, give it a new `id`, then
+add it to the script tags in `index.html` and to `FILES` in `sw.js`. The comment
+at the top of `field.js` lists what a surface's Material has to provide. The menu
+picks it up by itself. To remove one, delete its file and those two lines.
 
-To change app branding, edit the title/text in `index.html`, the `name` and
-`short_name` in `manifest.webmanifest`, and replace the icons at the same sizes.
-Installed icon/name updates are controlled by the browser and may not appear
-immediately. Reinstalling is a simple way to check branding during development.
-
+To change app branding, edit the title in `index.html`, the words in each surface,
+the `name` and `short_name` in `manifest.webmanifest`, and replace the icons at the
+same sizes. Installed icon and name updates are controlled by the browser and may
+not appear immediately.
