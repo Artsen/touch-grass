@@ -135,7 +135,7 @@
         <div id="install-instructions"></div>
       </section>
       <button id="help-button" class="mini-link">Installation help</button>
-      <p class="fine">One finger or a mouse. Arrow keys also work when the grass is focused. No accounts, ads, or analytics in this app. App files are cached locally; your hosting provider may keep ordinary access logs.<br><br>v1.0.0 &middot; ASCII grass engine v1.1</p>
+      <p class="fine">One finger or a mouse. Arrow keys also work when the grass is focused. No accounts, ads, or analytics in this app. App files are cached locally; your hosting provider may keep ordinary access logs.<br><br><span id="version"></span></p>
     </div>
   </dialog>
   <p id="toast" role="status" hidden></p>
@@ -143,11 +143,9 @@
   <noscript><p class="error">This lawn needs JavaScript. Enable it in your browser, then reload.</p></noscript>
 
 <script>
-/* Touch Grass PWA v1.0.0
+/* Touch Grass
    No build tools, libraries, remote fonts, or external requests.
-   Upload this file AND manifest.webmanifest, sw.js, and icons/ together.
-   After changing app files, increment VERSION in sw.js for installed updates.
-   PWA package revision: 1.0.1 (Cloudflare Pages redirect-safe service worker). */
+   After changing any file in public/, run `node check.mjs --stamp`. */
 
 // ===== EDIT THE GRASS SETTINGS HERE =====
 const GRASS_SETTINGS = {
@@ -913,6 +911,8 @@ const ADAPT_BRUSH_ON_TOUCH_SCREENS = true;
       });
       if (serial !== offlineCheck) return;
       offlineState.ready = status?.complete === true;
+      // One source for the release number: the worker that is serving the app.
+      $('version').textContent = status?.version ? 'v' + status.version.split('+')[0] : '';
       offlineState.failed = !offlineState.ready;
       syncOffline();
     } catch {
@@ -921,7 +921,9 @@ const ADAPT_BRUSH_ON_TOUCH_SCREENS = true;
     }
   }
   function showUpdate() {
-    if (!registration?.waiting) return;
+    // On a first visit the new worker also passes through "waiting", with nothing
+    // active before it. That is an install, not an update.
+    if (!registration?.waiting || !registration.active) return;
     $('update-button').hidden = false;
     toast('Fresh grass available. Open the menu to update.');
   }

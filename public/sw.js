@@ -4,10 +4,13 @@
    redirects during precache so a login/canonical redirect can never be stored
    as the offline app shell.
 
-   IMPORTANT: change VERSION whenever you change any app file, then upload
-   all changed files and this worker LAST. */
+   The part of VERSION after the + is a fingerprint of every cached file. This
+   worker answers from its cache first, so a release that keeps the old VERSION
+   never reaches anyone who has already visited. After any change run
+   `node check.mjs --stamp`. The check that runs before each deploy fails if
+   that was forgotten. The number before the + is the release people see. */
 'use strict';
-const VERSION = '1.0.1';
+const VERSION = '1.1.0+f5cc71e1';
 const BASE = self.registration.scope;
 const PREFIX = 'touch-grass:' + BASE + ':';
 const CACHE_NAME = PREFIX + VERSION;
